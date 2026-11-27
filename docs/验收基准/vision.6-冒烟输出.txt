@@ -1,0 +1,53 @@
+== 1. version ==
+version: 0.53.1-vision.6
+== 2a. build backend ==
+== 2b. build dashboard ==
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /tmp/rxv/dashboard/src/lib/tauri-bridge.ts is dynamically imported by /tmp/rxv/dashboard/src/App.tsx but also statically imported by /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/App.tsx, /tmp/rxv/dashboard/src/Markdown.tsx, /tmp/rxv/dashboard/src/Markdown.tsx, /tmp/rxv/dashboard/src/ui/about.tsx, /tmp/rxv/dashboard/src/ui/composer.tsx, dynamic import will not move module into another chunk.
+
+== 2. typecheck (backend + dashboard) ==
+== 3. build dashboard ==
+dashboard assets: 304K app.js
+== 4. backend entrypoint ==
+0.53.1-vision.6
+== 5. slash RPC ready (no model call) ==
+slash/status OK, no double currency symbol
+== 6. button black-box round 1 ==
+PASS cost         cost-now         no turn yet — `/cost` shows the most recent turn's token + spend breakdo
+PASS usage        usage-stats      no usage data yet.
+PASS check        check-type       running typecheck locally — no model call, 0 tokens
+PASS code-nav     code-status      language server: not installed
+PASS doctor       doctor-run       ⚕ Doctor — running health checks…
+PASS filesearch   filesearch-run   query: budget  ·  1267 files / 2897 symbols indexed
+PASS jobs         jobs-list        ◈ jobs · 0 running · 0 total
+PASS context      context-now      context: ~13.7K of 977K (1%) · system 4.9K · tools 8.8K · log 0
+PASS memory       memory-list      no user memories yet. The model can call `remember` to save one, or you 
+PASS skills       skills-list      User skills (6):
+PASS hooks        hooks-list       no hooks configured.
+PASS plans        plans-list       ▸ active plan: (none)
+PASS rollback     checkpoint-list  no checkpoints yet — `/checkpoint <name>` snapshots every file the sessi
+PASS image        image-attach     attached image/png · 7KB · ~1024 tok/张
+PASS session-io   session-scan     $session_import_sources
+PASS session-io   session-export   empty session — nothing to export
+
+ALL PASS: 16 buttons, 15 panels
+== 7. button black-box round 2 ==
+PASS cost         cost-now         no turn yet — `/cost` shows the most recent turn's token + spend breakdo
+PASS usage        usage-stats      no usage data yet.
+PASS check        check-type       running typecheck locally — no model call, 0 tokens
+PASS code-nav     code-status      language server: not installed
+PASS doctor       doctor-run       ⚕ Doctor — running health checks…
+PASS filesearch   filesearch-run   query: budget  ·  1267 files / 2897 symbols indexed
+PASS jobs         jobs-list        ◈ jobs · 0 running · 0 total
+PASS context      context-now      context: ~13.7K of 977K (1%) · system 4.9K · tools 8.8K · log 0
+PASS memory       memory-list      no user memories yet. The model can call `remember` to save one, or you 
+PASS skills       skills-list      User skills (6):
+PASS hooks        hooks-list       no hooks configured.
+PASS plans        plans-list       ▸ active plan: (none)
+PASS rollback     checkpoint-list  no checkpoints yet — `/checkpoint <name>` snapshots every file the sessi
+PASS image        image-attach     attached image/png · 7KB · ~1024 tok/张
+PASS session-io   session-scan     $session_import_sources
+PASS session-io   session-export   empty session — nothing to export
+
+ALL PASS: 16 buttons, 15 panels
+SMOKE PASS (0.53.1-vision.6)
