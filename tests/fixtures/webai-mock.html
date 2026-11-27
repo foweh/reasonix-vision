@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><body>
+<div id="login" style="display:none"><p>扫码登录</p><div class="qr-box" id="qr">QR</div></div>
+<div id="captcha" style="display:none"><p>请完成验证：拖动滑块</p><button id="captcha-done">完成验证</button></div>
+<div id="chat"><div id="messages"></div><div id="input" contenteditable="true" style="border:1px solid #999;min-height:40px"></div><button id="send">发送</button></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('state') === 'qr') document.getElementById('login').style.display = 'block';
+if (q.get('state') === 'captcha') document.getElementById('captcha').style.display = 'block';
+document.getElementById('captcha-done').addEventListener('click', (e) => { window.__captchaTrusted = e.isTrusted; document.getElementById('captcha').style.display = 'none'; });
+document.getElementById('send').addEventListener('click', (e) => { window.__sendTrusted = e.isTrusted; const text = document.getElementById('input').innerText.trim(); if (!text) return;
+  const user = document.createElement('div'); user.className='message user'; user.innerText=text; document.getElementById('messages').appendChild(user); document.getElementById('input').innerText='';
+  setTimeout(() => { const ai=document.createElement('div'); ai.className='message assistant'; ai.innerText='MOCK REPLY: '+text; document.getElementById('messages').appendChild(ai); },300); });
+</script></body></html>
