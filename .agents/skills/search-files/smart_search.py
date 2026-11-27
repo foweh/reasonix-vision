@@ -9,6 +9,7 @@
 import argparse, os, re, sys, time
 
 SKIP = {"node_modules", ".git", "dist", "build", ".next", "coverage", "__pycache__", ".venv", "venv", "index"}
+NAME_OK = {"Dockerfile", "Makefile", ".env", ".gitignore", ".gitattributes", "LICENSE", "README"}
 TEXT_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".go", ".rs", ".c", ".h", ".cpp", ".java", ".md", ".json", ".yaml", ".yml", ".toml", ".txt", ".sh", ".html", ".css"}
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -29,6 +30,7 @@ def main():
     ap.add_argument("--ext", default="")
     ap.add_argument("--exact", action="store_true")
     ap.add_argument("--ignore-case", action="store_true")
+    ap.add_argument("--all", default="", help="同一行必须同时包含的多个词，用空格或逗号分隔")
     args = ap.parse_args()
 
     since = parse_since(args.since)
@@ -37,13 +39,15 @@ def main():
     if args.ignore_case:
         flags = re.IGNORECASE
     pattern = re.compile(re.escape(args.keyword) if args.exact else args.keyword, flags)
+    all_terms = [t for t in re.split(r"[\s,]+", args.all.strip()) if t]
+    all_patterns = [re.compile(re.escape(t), flags) for t in all_terms]
 
     hits = []
     for root, dirs, files in os.walk(args.path):
         dirs[:] = [d for d in dirs if d not in SKIP]
         for name in files:
             ext = os.path.splitext(name)[1].lower()
-            if ext not in TEXT_EXT or (exts and ext not in exts):
+            if name not in NAME_OK and (ext not in TEXT_EXT or (exts and ext not in exts)):
                 continue
             full = os.path.join(root, name)
             try:
@@ -54,7 +58,7 @@ def main():
                     continue
                 with open(full, "r", encoding="utf-8", errors="ignore") as fh:
                     for no, line in enumerate(fh, 1):
-                        if pattern.search(line):
+                        if pattern.search(line) and all(allp.search(line) for allp in all_patterns):
                             hits.append((st.st_mtime, full, no, line.strip()[:200]))
                             break
             except OSError:

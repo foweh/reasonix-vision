@@ -25,6 +25,9 @@ ecoloop find "日账 上限 拒单"
 # 3) 多条件：关键词 + 最近 3 天 + 只 ts + 最多 5 条
 python3 .agents/skills/search-files/smart_search.py "token" --path src --since 3d --ext ts --top 5
 
+# 3b) 一句话要同时含两个词（AND），用 --all
+python3 .agents/skills/search-files/smart_search.py "云电脑" --all "模式" --path . --top 5
+
 # 4) 只要最近改的文件清单
 find . -type f -not -path '*/node_modules/*' -printf '%T@ %p\n' | sort -nr | head -5
 ```
@@ -35,6 +38,13 @@ find . -type f -not -path '*/node_modules/*' -printf '%T@ %p\n' | sort -nr | hea
 - 只读命中行；大文件按行段读，**禁止整文件读**（读一次 1,000 行 ≈ 9,900 token，等于 12 次精确搜索）。
 - 输出超过 800 token 就先截断再想，不要把整段贴进上下文。
 - 说"没有/不存在"之前必须给出查询语句；没搜到就写 `NO_HIT keyword=... path=...`，不许凭印象下结论。
+
+## 边界（知道它不擅长什么）
+
+- 只认常见文本后缀 + Dockerfile/Makefile/.env/README 这类无后缀文件；二进制不碰。
+- 每个文件只回第一条命中，不做上下文；要看上下文再用 `rg -n -C2`。
+- 全仓扫 1,231 个文件约 2 秒；知道时间窗就加 `--since`，能快一个量级。
+- 正则按字面处理（除非不加 `--exact`）；不想被正则误伤就加 `--exact`。
 
 ## 两个实测坑，别踩
 
