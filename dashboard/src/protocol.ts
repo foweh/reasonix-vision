@@ -224,6 +224,21 @@ export type RetryResultEvent = { type: "$retry_result"; text: string };
 
 export type BtwResultEvent = { type: "$btw_result"; question: string; answer: string };
 
+export type SlashResultEvent = {
+  type: "$slash_result";
+  nonce: number;
+  command: string;
+  ok: boolean;
+  text: string;
+};
+
+export type SlashInfoEvent = {
+  type: "$slash_info";
+  nonce: number;
+  command: string;
+  text: string;
+};
+
 export type JobInfo = {
   id: number;
   tabId: string;
@@ -499,6 +514,8 @@ export type IncomingEvent = { tabId?: string } & (
   | KernelErrorEvent
   | RetryResultEvent
   | BtwResultEvent
+  | SlashResultEvent
+  | SlashInfoEvent
 );
 
 export type OutgoingCommand = { tabId?: string } & (
@@ -512,6 +529,8 @@ export type OutgoingCommand = { tabId?: string } & (
   | { cmd: "session_list" }
   | { cmd: "session_delete"; name: string }
   | { cmd: "session_load"; name: string }
+  | { cmd: "session_import_scan" }
+  | { cmd: "session_export"; nonce?: number }
   | { cmd: "memory_read"; path: string }
   | { cmd: "new_chat" }
   | { cmd: "setup_save_key"; key: string }
@@ -538,4 +557,5 @@ export type OutgoingCommand = { tabId?: string } & (
   | { cmd: "compact_history" }
   | { cmd: "retry" }
   | { cmd: "btw"; text: string }
+  | { cmd: "slash"; command: string; nonce?: number }
 );

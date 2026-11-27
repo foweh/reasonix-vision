@@ -49,6 +49,7 @@ import { useElapsed } from "./ui/live";
 import { AboutModal } from "./ui/about";
 import { SettingsModal, type PageId as SettingsPageId } from "./ui/settings";
 import { Sidebar } from "./ui/sidebar";
+import { ToolsPanel } from "./ui/tools-panel";
 import { Shortcut, localizeShortcutText, shortcutText } from "./ui/shortcut";
 import { Splash, shouldShowSplash } from "./ui/splash";
 import { StatusBar } from "./ui/statusbar";
@@ -887,6 +888,24 @@ export function applyIncoming(state: State, ev: IncomingEvent): State {
         ],
       };
     }
+    case "$slash_result":
+      return {
+        ...state,
+        messages: [
+          ...state.messages,
+          {
+            kind: "status",
+            text: ev.ok
+              ? `/${ev.command} · 0 tok\n${ev.text || "(done)"}`
+              : `/${ev.command} failed · 0 tok\n${ev.text || "unknown error"}`,
+          },
+        ],
+      };
+    case "$slash_info":
+      return {
+        ...state,
+        messages: [...state.messages, { kind: "status", text: `/${ev.command} · 0 tok\n${ev.text}` }],
+      };
     case "$error":
     case "error":
       return {
@@ -1197,6 +1216,7 @@ function TabRuntime({
   const [settingsPage, setSettingsPage] = useState<SettingsPageId>("general");
   const [jobsOpen, setJobsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   // Pending session swap — set on sidebar click, cleared once the bridge's
   // $session_loaded lands (via the effect below). Big sessions take a beat to
   // pull off disk; without this the click looks dead.
@@ -1226,6 +1246,11 @@ function TabRuntime({
       );
     },
     [tabId],
+  );
+
+  const runSlash = useCallback(
+    (command: string) => sendRpc({ cmd: "slash", command, nonce: Date.now() }),
+    [sendRpc],
   );
 
   const queryMentions = useCallback(
@@ -1392,6 +1417,14 @@ function TabRuntime({
           if (!override) setDraft("");
           return;
         }
+      }
+
+      // Every other `/command` is executed by the local slash registry — never sent to the model.
+      // Before this, `/cost` went through user_input and burned 3k–8k tokens per click.
+      if (/^\/[^\s]+(?:\s+[\s\S]*)?$/.test(text)) {
+        sendRpc({ cmd: "slash", command: text.slice(1), nonce: Date.now() });
+        if (!override) setDraft("");
+        return;
       }
       const clientId = `c-${Date.now()}`;
       dispatch({ t: "send_user", text, clientId });
@@ -1856,6 +1889,7 @@ function TabRuntime({
           onOpenSettings={() => { openSettingsAt("general"); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenRules={() => { openSettingsAt("rules"); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenCommands={() => { palette.setOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
+          onOpenTools={() => { setToolsOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenAbout={() => { setAboutOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
         />
 
@@ -2176,6 +2210,20 @@ function TabRuntime({
         />
 
         {aboutOpen ? <AboutModal onClose={() => setAboutOpen(false)} /> : null}
+        {toolsOpen ? (
+          <ToolsPanel
+            onClose={() => setToolsOpen(false)}
+            onSlash={runSlash}
+            onRpc={(command) =>
+              sendRpc(
+                command === "session_export"
+                  ? { cmd: "session_export", nonce: Date.now() }
+                  : { cmd: "session_import_scan" },
+              )
+            }
+            onExport={exportConversation}
+          />
+        ) : null}
 
         {settingsOpen && state.settings ? (
           <SettingsModal

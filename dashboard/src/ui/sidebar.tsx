@@ -47,6 +47,7 @@ export function Sidebar({
   onOpenSettings,
   onOpenRules,
   onOpenCommands,
+  onOpenTools,
   onOpenAbout,
 }: {
   sessions: SessionInfo[];
@@ -59,6 +60,7 @@ export function Sidebar({
   onOpenSettings: () => void;
   onOpenRules: () => void;
   onOpenCommands: () => void;
+  onOpenTools: () => void;
   onOpenAbout: () => void;
 }) {
   useLang();
@@ -222,6 +224,13 @@ export function Sidebar({
       </div>
 
       <div className="side-foot">
+        <div className="row" onClick={onOpenTools}>
+          <span className="ico">
+            <I.wrench size={13} />
+          </span>
+          <span>功能中心</span>
+          <span className="right">15</span>
+        </div>
         <div className="row" onClick={onOpenRules}>
           <span className="ico">
             <I.shield size={13} />

@@ -1,6 +1,7 @@
 import { release } from "node:os";
 import { loadRateLimit, loadTheme, resolveThemePreference } from "@/config.js";
 import { getLanguage, t } from "@/i18n/index.js";
+import { formatCost } from "../../theme/tokens.js";
 import { DEEPSEEK_CONTEXT_TOKENS, DEFAULT_CONTEXT_TOKENS, pricingFor } from "@/telemetry/stats.js";
 import { countTokensBounded } from "@/tokenizer.js";
 import { VERSION } from "@/version.js";
@@ -50,14 +51,14 @@ const status: SlashHandler = (_args, loop, ctx) => {
       ? (() => {
           const cachePct = summary.cacheHitRatio * 100;
           return t("handlers.observability.statusCost", {
-            cost: cost.toFixed(4),
+            cost: formatCost(cost),
             bar: renderTinyBar(cachePct, 12),
             pct: cachePct.toFixed(1),
             turns: summary.turns,
           });
         })()
       : t("handlers.observability.statusCostCold", {
-          cost: cost.toFixed(4),
+          cost: formatCost(cost),
           turns: summary.turns,
         });
 
@@ -67,8 +68,8 @@ const status: SlashHandler = (_args, loop, ctx) => {
           const pct = Math.round((cost / loop.budgetUsd!) * 100);
           const tag = pct >= 100 ? " ▲ EXHAUSTED" : pct >= 80 ? " ▲ 80%+" : "";
           return t("handlers.observability.statusBudget", {
-            spent: cost.toFixed(4),
-            cap: loop.budgetUsd!.toFixed(2),
+            spent: formatCost(cost),
+            cap: formatCost(loop.budgetUsd!, "CNY", 2),
             pct,
             tag,
           });
@@ -208,7 +209,7 @@ function estimateCost(userText: string, loop: import("@/loop.js").CacheFirstLoop
     1_000_000;
   const outputUsd = (avgOutput * pricing.output) / 1_000_000;
 
-  const fmt = (n: number) => `$${n < 0.01 ? n.toFixed(5) : n.toFixed(4)}`;
+  const fmt = (n: number) => `¥${(n * 7.2) < 0.01 ? (n * 7.2).toFixed(5) : (n * 7.2).toFixed(4)}`;
   const lines = [
     t("handlers.observability.costEstimate", {
       model: loop.model,

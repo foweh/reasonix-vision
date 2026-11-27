@@ -198,7 +198,7 @@ export const EN: TranslationSchema = {
     resumeHint: "force-resume the named session (even if idle)",
     newHint: "force a fresh session (ignore --session / --continue)",
     transcriptHint: "path to write the JSONL transcript",
-    budgetHint: "session USD cap — warns at 80%, refuses next turn at 100%",
+    budgetHint: "session CNY cap — warns at 80%, refuses next turn at 100%",
     modelIdHint: "DeepSeek model id (e.g. deepseek-flash)",
     systemPromptHint: "override the default system prompt",
     effortHint: "reasoning effort — low|medium|high|max",
@@ -208,7 +208,7 @@ export const EN: TranslationSchema = {
     mcpPrefixHint: "prefix MCP tool names with this string",
     noConfigHint: "ignore ~/.reasonix/config.json for this run",
     effortHintShort: "reasoning effort — low|medium|high|max",
-    budgetHintShort: "session USD cap",
+    budgetHintShort: "session CNY cap",
     transcriptHintShort: "JSONL transcript path",
     mcpSpecHintShort: "MCP server spec (repeatable)",
     mcpPrefixHintShort: "MCP tool name prefix",
@@ -281,7 +281,7 @@ export const EN: TranslationSchema = {
     },
     budget: {
       description:
-        "session USD cap — warns at 80%, refuses next turn at 100%. Off by default. /budget alone shows status",
+        "session CNY cap — warns at 80%, refuses next turn at 100%. Off by default. /budget alone shows status",
       argsHint: "[usd|off]",
     },
     mcp: { description: "list MCP servers + tools attached to this session" },
@@ -680,8 +680,8 @@ export const EN: TranslationSchema = {
   },
   loop: {
     budgetExhausted:
-      "session budget exhausted — spent ${spent} ≥ cap ${cap}. Bump the cap with /budget <usd>, clear it with /budget off, or end the session.",
-    budget80Pct: "▲ budget 80% used — ${spent} of ${cap}. Next turn or two likely trips the cap.",
+      "session budget exhausted — spent {spent} ≥ cap {cap}. Bump the cap with /budget <usd>, clear it with /budget off, or end the session.",
+    budget80Pct: "▲ budget 80% used — {spent} of {cap}. Next turn or two likely trips the cap.",
     proArmed: "⇧ /pro armed — this turn runs on deepseek-v4-pro (one-shot · disarms after turn)",
     toolUploadStatus: "tool result uploaded · model thinking before next response…",
     turnStartFoldStatus: "turn start: context approaching limit, compacting history…",
@@ -960,14 +960,14 @@ export const EN: TranslationSchema = {
       budgetNoCap:
         "no session budget set — Reasonix will keep going until you stop it. Set one with: /budget <usd>   (e.g. /budget 5)",
       budgetStatus:
-        "budget: ${spent} of ${cap} ({pct}%) · /budget off to clear, /budget <usd> to change",
+        "budget: {spent} of {cap} ({pct}%) · /budget off to clear, /budget <usd> to change",
       budgetOff: "budget → off (no cap)",
       budgetUsage:
         'usage: /budget <usd>   (got "{arg}" — must be a positive number, e.g. /budget 5 or /budget 12.50)',
       budgetExhausted:
-        "▲ budget → ${cap} but already spent ${spent}. Next turn will be refused — bump the cap higher to keep going, or end the session.",
+        "▲ budget → {cap} but already spent {spent}. Next turn will be refused — bump the cap higher to keep going, or end the session.",
       budgetSet:
-        "budget → ${cap}  (so far: ${spent} · warns at 80%, refuses next turn at 100% · /budget off to clear)",
+        "budget → {cap}  (so far: {spent} · warns at 80%, refuses next turn at 100% · /budget off to clear)",
     },
     permissions: {
       mutateCodeOnly:
@@ -1046,9 +1046,9 @@ export const EN: TranslationSchema = {
       statusFlags: "  flags   stream={stream} · effort={effort}",
       statusCtx: "  ctx     {bar} {used}/{max} ({pct}%)",
       statusCtxNone: "  ctx     no turns yet",
-      statusCost: "  cost    ${cost} · cache {bar} {pct}% · turns {turns}",
-      statusCostCold: "  cost    ${cost} · turns {turns} (cache warming up)",
-      statusBudget: "  budget  ${spent} / ${cap} ({pct}%){tag}",
+      statusCost: "  cost    {cost} · cache {bar} {pct}% · turns {turns}",
+      statusCostCold: "  cost    {cost} · turns {turns} (cache warming up)",
+      statusBudget: "  budget  {spent} / {cap} ({pct}%){tag}",
       statusSession: '  session "{name}" · {count} messages in log (resumed {resumed})',
       statusSessionEphemeral: "  session (ephemeral — no persistence)",
       statusWorkspace:

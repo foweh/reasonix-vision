@@ -191,7 +191,7 @@ export const zhCN: TranslationSchema = {
     resumeHint: "强制恢复指定会话（即使空闲）",
     newHint: "强制创建新会话（忽略 --session / --continue）",
     transcriptHint: "JSONL 转录稿的写入路径",
-    budgetHint: "会话美元上限 — 80% 时警告，100% 时拒绝下一轮",
+    budgetHint: "会话人民币上限 — 80% 时警告，100% 时拒绝下一轮",
     modelIdHint: "DeepSeek 模型 ID（例如 deepseek-flash）",
     systemPromptHint: "覆盖默认系统提示词",
     effortHint: "推理强度 — low|medium|high|max",
@@ -201,7 +201,7 @@ export const zhCN: TranslationSchema = {
     mcpPrefixHint: "用此字符串为 MCP 工具名添加前缀",
     noConfigHint: "本次运行忽略 ~/.reasonix/config.json",
     effortHintShort: "推理强度 — low|medium|high|max",
-    budgetHintShort: "会话美元上限",
+    budgetHintShort: "会话人民币上限",
     transcriptHintShort: "JSONL 转录稿路径",
     mcpSpecHintShort: "MCP 服务器规格（可重复）",
     mcpPrefixHintShort: "MCP 工具名前缀",
@@ -270,7 +270,7 @@ export const zhCN: TranslationSchema = {
       unsupported: "不支持的语言代码：{code}。支持的语言：{supported}。",
     },
     budget: {
-      description: "会话美元上限 — 80% 时警告，100% 时拒绝下一轮。默认关闭。单独 /budget 显示状态",
+      description: "会话人民币上限 — 80% 时警告，100% 时拒绝下一轮。默认关闭。单独 /budget 显示状态",
       argsHint: "[usd|off]",
     },
     mcp: { description: "列出附加到此会话的 MCP 服务器 + 工具" },
@@ -655,8 +655,8 @@ export const zhCN: TranslationSchema = {
   },
   loop: {
     budgetExhausted:
-      "会话预算已用完 — 已花费 ${spent} ≥ 上限 ${cap}。用 /budget <usd> 提高上限，/budget off 清除上限，或结束会话。",
-    budget80Pct: "▲ 预算已用 80% — ${spent} / ${cap}。下一两轮可能就触顶。",
+      "会话预算已用完 — 已花费 {spent} ≥ 上限 {cap}。用 /budget <usd> 提高上限，/budget off 清除上限，或结束会话。",
+    budget80Pct: "▲ 预算已用 80% — {spent} / {cap}。下一两轮可能就触顶。",
     proArmed: "⇧ /pro 已装备 — 本轮使用 deepseek-v4-pro（一次性 · 本轮后自动解除）",
     toolUploadStatus: "工具结果已上传 · 模型在生成下一条响应前思考中…",
     turnStartFoldStatus: "回合开始：上下文接近上限，正在压缩历史…",
@@ -907,14 +907,14 @@ export const zhCN: TranslationSchema = {
       effortSet: "effort → {effort}",
       budgetNoCap:
         "未设置会话预算 — Reasonix 将持续运行直到您停止。使用以下方式设置：/budget <usd>   （例如 /budget 5）",
-      budgetStatus: "预算：${spent} / ${cap}（{pct}%）· /budget off 清除，/budget <usd> 更改",
+      budgetStatus: "预算：{spent} / {cap}（{pct}%）· /budget off 清除，/budget <usd> 更改",
       budgetOff: "budget → 关闭（无上限）",
       budgetUsage:
         '用法：/budget <usd>   （收到 "{arg}" — 必须是正数，例如 /budget 5 或 /budget 12.50）',
       budgetExhausted:
-        "▲ budget → ${cap} 但已花费 ${spent}。下一轮将被拒绝 — 提高上限以继续，或结束会话。",
+        "▲ budget → {cap} 但已花费 {spent}。下一轮将被拒绝 — 提高上限以继续，或结束会话。",
       budgetSet:
-        "budget → ${cap}  （迄今：${spent} · 80% 时警告，100% 时拒绝下一轮 · /budget off 清除）",
+        "budget → {cap}  （迄今：{spent} · 80% 时警告，100% 时拒绝下一轮 · /budget off 清除）",
     },
     permissions: {
       mutateCodeOnly:
@@ -987,9 +987,9 @@ export const zhCN: TranslationSchema = {
       statusFlags: "  标志    stream={stream} · effort={effort}",
       statusCtx: "  上下文  {bar} {used}/{max}（{pct}%）",
       statusCtxNone: "  上下文  尚无轮次",
-      statusCost: "  成本    ${cost} · 缓存 {bar} {pct}% · 轮次 {turns}",
-      statusCostCold: "  成本    ${cost} · 轮次 {turns}（缓存预热中）",
-      statusBudget: "  预算    ${spent} / ${cap}（{pct}%）{tag}",
+      statusCost: "  成本    {cost} · 缓存 {bar} {pct}% · 轮次 {turns}",
+      statusCostCold: "  成本    {cost} · 轮次 {turns}（缓存预热中）",
+      statusBudget: "  预算    {spent} / {cap}（{pct}%）{tag}",
       statusSession: '  会话    "{name}" · 日志中 {count} 条消息（恢复了 {resumed} 条）',
       statusSessionEphemeral: "  会话    （临时 — 无持久化）",
       statusWorkspace: "  工作区  {path} · 启动时锁定（用 --dir <path> 重新启动以切换）",

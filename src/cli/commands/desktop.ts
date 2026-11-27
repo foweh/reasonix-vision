@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { existsSync, statSync, writeSync } from "node:fs";
+import { existsSync, mkdirSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
+import { homedir } from "node:os";
 import { stdin } from "node:process";
 import { createInterface } from "node:readline";
 import { toApprovalPrompt } from "@reasonix/core-utils";
@@ -126,6 +127,9 @@ import {
   contentToText,
   loadImageAttachment,
 } from "../../vision.js";
+import { hasLanguageServer } from "../../lsp/client.js";
+import { handleSlash } from "../ui/slash/dispatch.js";
+import { formatCost } from "../ui/theme/tokens.js";
 import { type McpRuntime, createMcpRuntime } from "./mcp-runtime.js";
 
 export interface DesktopOptions {
@@ -142,6 +146,8 @@ export function desktopUserAbortLoopOptions(): LoopAbortOptions | undefined {
 
 type InMessage = { tabId?: string } & (
   | { cmd: "user_input"; text: string; images?: string[] }
+  | { cmd: "slash"; command: string; nonce?: number }
+  | { cmd: "session_export"; nonce?: number }
   | { cmd: "abort" }
   | { cmd: "confirm_response"; id: number; response: ConfirmationChoice }
   | { cmd: "choice_response"; id: number; response: ChoiceVerdict }
@@ -529,6 +535,21 @@ interface BtwResultEvent {
   answer: string;
 }
 
+interface SlashResultEvent {
+  type: "$slash_result";
+  nonce: number;
+  command: string;
+  ok: boolean;
+  text: string;
+}
+
+interface SlashInfoEvent {
+  type: "$slash_info";
+  nonce: number;
+  command: string;
+  text: string;
+}
+
 /** Direct fd write — bypasses Node's stream layer (and its piped-output
  *  block buffering) so every JSON line reaches Rust the moment it's
  *  produced, not whenever the next 8 KB flushes. */
@@ -558,6 +579,8 @@ type EmittableEvent =
   | MentionPreviewEvent
   | RetryResultEvent
   | BtwResultEvent
+  | SlashResultEvent
+  | SlashInfoEvent
   | TabOpenedEvent
   | TabClosedEvent
   | McpSpecsEvent
@@ -1024,6 +1047,8 @@ interface Tab {
   /** True while a session switch is in progress — prevents stale events from the old turn. */
   switching: boolean;
   hooks: ResolvedHook[];
+  /** Images attached from the 功能中心 panel; merged into the next runTurn. */
+  pendingImages: ImageAttachment[];
 }
 
 let tabCounter = 0;
@@ -1510,6 +1535,7 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       mcpStatuses: new Map(),
       switching: false,
       hooks: loadHooks({ projectRoot: dir }),
+      pendingImages: [],
     };
     tab.currentSession = mintSessionFor(dir);
     tabs.set(tab.id, tab);
@@ -1782,6 +1808,7 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
     tab.symbolBuilding = null;
     tab.recentMentions.length = 0;
     tab.hooks = loadHooks({ projectRoot: target });
+    tab.pendingImages.length = 0;
     tab.currentSession = mintSessionFor(target);
     tab.toolset = await buildCodeToolset({
       rootDir: target,
@@ -2877,6 +2904,139 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       })();
       return;
     }
+    if (msg.cmd === "session_export") {
+      const nonce = msg.nonce ?? 0;
+      const lines: string[] = [];
+      for (const m of tab.runtime?.loop.log.entries ?? []) {
+        lines.push(`## ${m.role}`, "", contentToText(m.content), "");
+      }
+      if (lines.length === 0) {
+        emit({ type: "$slash_result", nonce, command: "session_export", ok: false, text: "empty session — nothing to export" }, tab.id);
+        return;
+      }
+      try {
+        const dir = join(homedir(), ".reasonix", "exports");
+        mkdirSync(dir, { recursive: true });
+        const path = join(dir, `${tab.currentSession || "session"}-${timestampSuffix()}.md`);
+        writeFileSync(path, lines.join("\n"), "utf8");
+        emit({ type: "$slash_result", nonce, command: "session_export", ok: true, text: `exported ${lines.length} lines → ${path}` }, tab.id);
+      } catch (err) {
+        emit({ type: "$slash_result", nonce, command: "session_export", ok: false, text: `export failed: ${(err as Error).message}` }, tab.id);
+      }
+      return;
+    }
+    if (msg.cmd === "slash") {
+      const nonce = msg.nonce ?? 0;
+      const raw = msg.command.trim().replace(/^\/+/, "");
+      const parts = raw.match(/(?:"([^"]*)"|'([^']*)'|([^\s]+))/g) ?? [];
+      const argv = parts.map((p) => p.replace(/^["']|["']$/g, ""));
+      const name = (argv.shift() ?? "").toLowerCase();
+      if (!name) {
+        emit({ type: "$slash_result", nonce, command: "", ok: false, text: "empty command" }, tab.id);
+        return;
+      }
+      const postInfo = (text: string) =>
+        emit({ type: "$slash_info", nonce, command: name, text }, tab.id);
+      if (!tab.runtime) {
+        emit({ type: "$slash_result", nonce, command: name, ok: false, text: "Not configured yet — paste your DeepSeek API key first." }, tab.id);
+        return;
+      }
+      const loop = tab.runtime.loop;
+
+      if (name === "codenv") {
+        void (async () => {
+          const files = await getFileIndexFor(tab).catch(() => []);
+          const symbols = await getSymbolIndexFor(tab).catch(() => []);
+          const text = [
+            `language server: ${hasLanguageServer() ? "available" : "not installed"}`,
+            `workspace: ${tab.rootDir}`,
+            `indexed files: ${files.length}`,
+            `indexed symbols: ${symbols.length}`,
+            hasLanguageServer()
+              ? "code_nav will use the real LSP; otherwise it falls back to the local index."
+              : "code_nav stays unregistered to save its ~292-token schema per turn.",
+          ].join("\n");
+          emit({ type: "$slash_result", nonce, command: name, ok: true, text }, tab.id);
+        })();
+        return;
+      }
+      if (name === "filesearch") {
+        const query = argv.join(" ").trim();
+        if (!query) {
+          emit({ type: "$slash_result", nonce, command: name, ok: false, text: "usage: /filesearch <keyword>" }, tab.id);
+          return;
+        }
+        void (async () => {
+          const q = query.toLowerCase();
+          const files = await getFileIndexFor(tab).catch(() => []);
+          const symbols = await getSymbolIndexFor(tab).catch(() => []);
+          const fileHits = files.filter((f) => f.path.toLowerCase().includes(q)).slice(0, 8).map((f) => `  ${f.path}`);
+          const symbolHits = symbols.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 8).map((s) => `  ${s.path}:${s.line}  ${s.name} (${s.kind})`);
+          const lines = [
+            `query: ${query}  ·  ${files.length} files / ${symbols.length} symbols indexed`,
+            ...(fileHits.length ? ["files:", ...fileHits] : []),
+            ...(symbolHits.length ? ["symbols:", ...symbolHits] : []),
+          ];
+          if (fileHits.length === 0 && symbolHits.length === 0) lines.push("no hit in the local index");
+          emit({ type: "$slash_result", nonce, command: name, ok: true, text: lines.join("\n") }, tab.id);
+        })();
+        return;
+      }
+      if (name === "image") {
+        const rawPath = argv.join(" ").trim();
+        if (!rawPath) {
+          emit({ type: "$slash_result", nonce, command: name, ok: false, text: "usage: /image <path>" }, tab.id);
+          return;
+        }
+        try {
+          const abs = isAbsolute(rawPath) ? rawPath : resolve(tab.rootDir, rawPath);
+          const image = loadImageAttachment(abs, rawPath);
+          tab.pendingImages.push(image);
+          emit({
+            type: "$slash_result",
+            nonce,
+            command: name,
+            ok: true,
+            text: `attached ${image.mime} · ${Math.round(image.bytes / 1024)}KB · ~1024 tok/张\nnext message will include this image (${tab.pendingImages.length} pending)`,
+          }, tab.id);
+        } catch (err) {
+          emit({ type: "$slash_result", nonce, command: name, ok: false, text: (err as Error).message }, tab.id);
+        }
+        return;
+      }
+
+      const editMode = loadEditMode();
+      const slashCtx = {
+        codeRoot: tab.rootDir,
+        memoryRoot: tab.rootDir,
+        editMode,
+        setEditMode: (mode: EditMode) => saveEditMode(mode),
+        planMode: editMode === "plan",
+        jobs: tab.toolset?.jobs,
+        sessionId: tab.currentSession,
+        touchedFiles: () => [] as string[],
+        postInfo,
+        postDoctor: (checks: ReadonlyArray<{ label: string; level: "ok" | "warn" | "fail"; detail: string }>) => {
+          const icon = { ok: "✓", warn: "!", fail: "✗" } as const;
+          postInfo(checks.map((c) => `${icon[c.level]} ${c.label} — ${c.detail}`).join("\n"));
+        },
+        postUsage: (u: { turn: number; promptTokens: number; outputTokens: number; cacheHit: number; cost: number; sessionCost: number }) => {
+          postInfo([
+            `turn #${u.turn}`,
+            `prompt ${u.promptTokens} tok · output ${u.outputTokens} tok · cache ${(u.cacheHit * 100).toFixed(1)}%`,
+            `this turn ${formatCost(u.cost)} · session ${formatCost(u.sessionCost)}`,
+          ].join("\n"));
+        },
+      };
+      try {
+        const result = handleSlash(name, argv, loop, slashCtx);
+        const text = result.info?.trim() || (result.unknown ? `unknown command: /${name}` : "");
+        emit({ type: "$slash_result", nonce, command: name, ok: !result.unknown, text }, tab.id);
+      } catch (err) {
+        emit({ type: "$slash_result", nonce, command: name, ok: false, text: `/${name} failed: ${(err as Error).message}` }, tab.id);
+      }
+      return;
+    }
     if (msg.cmd === "user_input") {
       if (!tab.runtime) {
         emit(
@@ -2885,7 +3045,9 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
         );
         return;
       }
-      void runTurn(tab, msg.text, false, collectImages(tab, msg.images));
+      const images = [...collectImages(tab, msg.images), ...tab.pendingImages];
+      tab.pendingImages.length = 0;
+      void runTurn(tab, msg.text, false, images);
     }
   });
 

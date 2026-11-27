@@ -3,6 +3,19 @@
 All notable changes to Reasonix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.53.1-vision.6] — 2026-11-28
+**前端 15 面板落地 + 按钮 0 token + 黑盒测试。** 0.53 底座不动，只把功能接上。
+
+### Added
+- Web dashboard 新增「功能中心」：15 个面板、16 个按钮，全部走本地 RPC。
+- 新增 `{cmd:"slash"}` RPC：`/cost` `/stats` `/check` `/doctor` `/jobs` `/context` `/memory` `/skill` `/hooks` `/plans` `/checkpoint` 等命令不再发给模型，点击 0 token。
+- 新增本地伪命令 `codenv`（LSP/索引状态）与 `filesearch`（文件名+符号检索，0 token）。
+- `/image <path>` 在桌面端真正附加图片：下一条 `user_input` 通过 `runTurn(..., images)` 带图。
+- 新增 `scripts/panel-blackbox.py`：16 按钮/15 面板黑盒测试；`tests/panel-defs.test.ts`：按钮映射单元测试。
+
+### Fixed
+- `/status` 成本行不再出现 `$¥` 双符号；成本估算统一人民币。
+
 ## [0.53.0] — 2026-05-27
 
 **Force-summary respects the active model.** Context-guard and stuck-state
