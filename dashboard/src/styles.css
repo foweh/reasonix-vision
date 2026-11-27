@@ -7199,3 +7199,37 @@ html[data-web="true"] .win-controls {
   color: var(--text-dim);
   font-size: 12px;
 }
+
+/* ---- vision.7 网页 AI / GLM ---- */
+.webai-shell, .glm-shell { width: min(960px, 94vw); max-height: 88vh; overflow: auto; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+.webai-shell .settings-head, .glm-shell .settings-head { position: sticky; top: 0; z-index: 2; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+.webai-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.webai-muted { color: var(--text-dim); font-size: 12px; }
+.webai-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 14px; }
+@media (max-width: 760px) { .webai-grid { grid-template-columns: 1fr; } }
+.webai-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg); }
+.webai-card header { display: flex; align-items: center; gap: 7px; }
+.webai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex: none; }
+.webai-dot.logged_in { background: #35c46a; } .webai-dot.waiting_scan { background: #e8a33d; }
+.webai-dot.needs_human { background: #e05252; } .webai-dot.busy { background: #4f8cff; }
+.webai-status { margin-left: auto; font-size: 11px; color: var(--text-dim); }
+.webai-card p { margin: 6px 0 8px; font-size: 12px; color: var(--text-dim); min-height: 30px; }
+.webai-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.webai-actions button, .webai-toolbar button, .glm-row button { border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); border-radius: 7px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+.webai-actions button:hover, .webai-toolbar button:hover, .glm-row button:hover { border-color: var(--accent); color: var(--accent); }
+.webai-actions button.ghost, .webai-toolbar button.ghost, .glm-row button.ghost { background: transparent; }
+.webai-captcha { margin: 14px; border: 1px solid #e05252; border-radius: 10px; padding: 10px; background: rgba(224,82,82,.08); }
+.webai-captcha-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 8px; }
+.webai-captcha img { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--border); }
+.webai-compose { padding: 12px 14px; border-top: 1px solid var(--border); }
+.webai-compose-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.webai-compose textarea { width: 100%; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font: inherit; }
+.webai-compose select, .glm-row input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font: inherit; font-size: 12px; }
+.glm-block { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.glm-block h3 { margin: 0 0 6px; font-size: 13px; }
+.glm-block p { margin: 0 0 8px; color: var(--text-dim); font-size: 12px; }
+.glm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.glm-row input { flex: 1; min-width: 220px; }
+.glm-meta { color: var(--text-dim); font-size: 12px; margin-bottom: 6px; }
+.glm-output { max-height: 300px; overflow: auto; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px; line-height: 1.5; }
+.glm-paths { margin-top: 6px; color: var(--accent); font-size: 12px; }

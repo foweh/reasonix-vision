@@ -48,6 +48,8 @@ export function Sidebar({
   onOpenRules,
   onOpenCommands,
   onOpenTools,
+  onOpenWebAi,
+  onOpenGlm,
   onOpenAbout,
 }: {
   sessions: SessionInfo[];
@@ -61,6 +63,8 @@ export function Sidebar({
   onOpenRules: () => void;
   onOpenCommands: () => void;
   onOpenTools: () => void;
+  onOpenWebAi: () => void;
+  onOpenGlm: () => void;
   onOpenAbout: () => void;
 }) {
   useLang();
@@ -230,6 +234,14 @@ export function Sidebar({
           </span>
           <span>功能中心</span>
           <span className="right">15</span>
+        </div>
+        <div className="row" onClick={onOpenWebAi}>
+          <span className="ico"><I.globe size={13} /></span>
+          <span>网页 AI</span><span className="right">6</span>
+        </div>
+        <div className="row" onClick={onOpenGlm}>
+          <span className="ico"><I.zap size={13} /></span>
+          <span>GLM 助手</span><span className="right">免费</span>
         </div>
         <div className="row" onClick={onOpenRules}>
           <span className="ico">

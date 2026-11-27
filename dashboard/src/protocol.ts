@@ -516,6 +516,9 @@ export type IncomingEvent = { tabId?: string } & (
   | BtwResultEvent
   | SlashResultEvent
   | SlashInfoEvent
+  | WebAiStateEvent
+  | WebAiReplyEvent
+  | GlmResultEvent
 );
 
 export type OutgoingCommand = { tabId?: string } & (
@@ -558,4 +561,25 @@ export type OutgoingCommand = { tabId?: string } & (
   | { cmd: "retry" }
   | { cmd: "btw"; text: string }
   | { cmd: "slash"; command: string; nonce?: number }
+  | { cmd: "webai_status" }
+  | { cmd: "webai_login"; site: string }
+  | { cmd: "webai_send"; site: string; prompt: string; intent?: "image" | "write" | "qa" | "task" | "compare" | "other"; taskName?: string; fresh?: boolean; mode?: "chat" | "cloud" }
+  | { cmd: "webai_resume"; site: string }
+  | { cmd: "webai_focus"; site: string }
+  | { cmd: "webai_bridge_start" }
+  | { cmd: "webai_bridge_stop" }
+  | { cmd: "webai_use_model"; site: string }
+  | { cmd: "glm_get" }
+  | { cmd: "glm_config_save"; apiKey?: string; baseUrl?: string; model?: string }
+  | { cmd: "glm_find_docs"; query: string }
+  | { cmd: "glm_file_map" }
+  | { cmd: "glm_cache_clear" }
 );
+
+// ---- vision.7 网页 AI / GLM（全部走本地 RPC，0 模型 token）----
+export type WebAiStatus = "logged_out" | "waiting_scan" | "logged_in" | "needs_human" | "busy" | "error";
+export type WebAiState = { site: string; status: WebAiStatus; detail: string; updatedAt: string; screenshot?: string; lastReply?: string };
+export type WebAiStateEvent = { type: "$webai_state"; state: WebAiState };
+export type WebAiReplyEvent = { type: "$webai_reply"; site: string; text: string; files: string[]; mode: "chat" | "cloud"; taskKey: string; elapsedMs: number };
+export type GlmLedger = { date: string; calls: number; promptTokens: number; completionTokens: number; rateLimited: number };
+export type GlmResultEvent = { type: "$glm_result"; kind: "find_docs" | "file_map" | "config" | "cache"; cached: boolean; raw: string; paths?: string[]; files?: number; ledger?: GlmLedger };

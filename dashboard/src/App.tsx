@@ -39,6 +39,8 @@ import type {
   RevisionVerdict,
   SettingsPatch,
   SkillInfo,
+  GlmResultEvent,
+  WebAiState,
 } from "./protocol";
 import { readSessionFromUrl, writeSessionToUrl } from "./lib/session-url";
 import { type QQDesktopSettingsState } from "./qq-settings";
@@ -50,6 +52,8 @@ import { AboutModal } from "./ui/about";
 import { SettingsModal, type PageId as SettingsPageId } from "./ui/settings";
 import { Sidebar } from "./ui/sidebar";
 import { ToolsPanel } from "./ui/tools-panel";
+import { WebAiPanel } from "./ui/webai-panel";
+import { GlmPanel } from "./ui/glm-panel";
 import { Shortcut, localizeShortcutText, shortcutText } from "./ui/shortcut";
 import { Splash, shouldShowSplash } from "./ui/splash";
 import { StatusBar } from "./ui/statusbar";
@@ -250,6 +254,8 @@ type State = {
   /** Populated by $retry_result — component useEffect reads and sets composer draft. */
   retryText?: string;
   retryNonce: number;
+  webaiStates: Record<string, WebAiState>;
+  glmResult: GlmResultEvent | null;
 };
 
 export type SessionFile = {
@@ -906,6 +912,17 @@ export function applyIncoming(state: State, ev: IncomingEvent): State {
         ...state,
         messages: [...state.messages, { kind: "status", text: `/${ev.command} · 0 tok\n${ev.text}` }],
       };
+    case "$webai_state":
+      return { ...state, webaiStates: { ...state.webaiStates, [ev.state.site]: ev.state } };
+    case "$webai_reply": {
+      const turn = nextMessageTurn(state.messages);
+      return { ...state, messages: [...state.messages,
+        { kind: "status", text: `网页 AI · ${ev.site} · ${ev.mode === "cloud" ? "云电脑" : "对话"} · 0 tok\n${ev.taskKey} · ${Math.round(ev.elapsedMs / 1000)}s${ev.files.length ? ` · ${ev.files.length} 个文件` : ""}` },
+        { kind: "assistant", turn, segments: [{ kind: "text", text: ev.text }], pending: false },
+      ] };
+    }
+    case "$glm_result":
+      return { ...state, glmResult: ev };
     case "$error":
     case "error":
       return {
@@ -1199,6 +1216,8 @@ function TabRuntime({
     activeSkill: null,
     queuedSends: [],
     retryNonce: 0,
+    webaiStates: {},
+    glmResult: null,
   });
   useLang();
   useDisableTextAssist();
@@ -1217,6 +1236,8 @@ function TabRuntime({
   const [jobsOpen, setJobsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [webaiOpen, setWebaiOpen] = useState(false);
+  const [glmOpen, setGlmOpen] = useState(false);
   // Pending session swap — set on sidebar click, cleared once the bridge's
   // $session_loaded lands (via the effect below). Big sessions take a beat to
   // pull off disk; without this the click looks dead.
@@ -1890,6 +1911,8 @@ function TabRuntime({
           onOpenRules={() => { openSettingsAt("rules"); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenCommands={() => { palette.setOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenTools={() => { setToolsOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
+          onOpenWebAi={() => { setWebaiOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
+          onOpenGlm={() => { setGlmOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
           onOpenAbout={() => { setAboutOpen(true); if (mobileSideOpen) onToggleMobileSide(); }}
         />
 
@@ -2224,6 +2247,8 @@ function TabRuntime({
             onExport={exportConversation}
           />
         ) : null}
+        {webaiOpen ? <WebAiPanel states={state.webaiStates} onClose={() => setWebaiOpen(false)} onCommand={(cmd) => sendRpc(cmd)} /> : null}
+        {glmOpen ? <GlmPanel result={state.glmResult} onClose={() => setGlmOpen(false)} onCommand={(cmd) => sendRpc(cmd)} /> : null}
 
         {settingsOpen && state.settings ? (
           <SettingsModal
