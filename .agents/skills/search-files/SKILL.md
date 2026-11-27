@@ -46,10 +46,12 @@ find . -type f -not -path '*/node_modules/*' -printf '%T@ %p\n' | sort -nr | hea
 - 全仓扫 1,231 个文件约 2 秒；知道时间窗就加 `--since`，能快一个量级。
 - 正则按字面处理（除非不加 `--exact`）；不想被正则误伤就加 `--exact`。
 
-## 两个实测坑，别踩
+## 四个实测坑，别踩
 
 1. `rg --sortr=modified` 在 rg 13 上实测会乱序（把 2 天前的文件排到最前）。要时间优先，用 `smart_search.py` 或 `find -printf '%T@ %p' | sort -nr`。
 2. 索引会过期。`ecoloop find` 现在会在"有文件比索引新"时自动重建；如果结果里出现明显该命中却没命中的文件，先 `ecoloop index` 再重查，不要直接读一堆文件硬找。
+3. `--top 20` 不省钱：实测宽词 `token --top 20` 输出 747 token，`rg -n "token" src | head -20` 只要 371 token；因为脚本每条都带路径、时间和行号注释。**硬规矩：`--top` 最多 5，宽词先加 `--since`/`--ext` 缩范围。**
+4. 中文概念词别直接搜：`"云电脑" --all "模式"` 在 Reasonix 源码里 `NO_HIT`，因为源码是英文命名（cloud/mode）。先把中文翻成英文标识符再搜；`ecoloop find` 有同义词，但必须在 ecoloop 项目根跑（它要 `data/` 目录），跨仓库用不了。
 
 ## 实测账（同一台机器，401 个文件的试验场，藏了一个 token）
 
