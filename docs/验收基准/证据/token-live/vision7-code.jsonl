@@ -1,0 +1,4 @@
+{"role":"_meta","meta":{"version":1,"source":"reasonix run","model":"deepseek-flash","startedAt":"2026-11-28T01:39:31.762Z"}}
+{"ts":"2026-11-28T01:39:31.763Z","turn":1,"role":"user","content":"用 TypeScript 写一个数组去重函数，保留第一次出现的顺序，只输出代码"}
+{"ts":"2026-11-28T01:39:32.898Z","turn":1,"role":"assistant_final","content":"```typescript\nexport function unique<T>(arr: readonly T[]): T[] {\n  return [...new Set(arr)];\n}\n```","usage":{"prompt_tokens":2330,"completion_tokens":51,"total_tokens":2381,"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":2330},"cost":0.00034048,"model":"deepseek-flash","prefixHash":"a32238d620e4f88a"}
+{"ts":"2026-11-28T01:39:32.898Z","turn":1,"role":"done","content":"```typescript\nexport function unique<T>(arr: readonly T[]): T[] {\n  return [...new Set(arr)];\n}\n```"}
