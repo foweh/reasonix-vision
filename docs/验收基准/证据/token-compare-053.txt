@@ -1,0 +1,28 @@
+0.53.0 vs 0.53.1-vision.7 —— token 账复核
+日期：2026-11-28
+方法：同一根目录 buildCodeToolset，codeSystemPrompt，41 个工具 schema，用户消息“你好”；用项目自带 V4 tokenizer 的 estimateRequestTokens。
+
+结果：
+- 0.53.0 标签 desktop-v0.53.0：system 5,044；工具 schema 8,628；请求 13,629 token。
+- 0.53.1-vision.7：system 5,040；工具 schema 8,628；请求 13,628 token。
+- 差值：-1 token（model 名称/system 文案导致，工具 schema 未增加）。
+
+旧文档“首轮 1,145 token”是错的口径：没有把 41 个工具的 schema 算进去，只覆盖了部分 system 内容。本次已修正 v15。
+
+按钮：
+- 0.53 dashboard `send()` 对 `/cost` 等普通斜杠命令走 `user_input`，是一次完整模型回合，固定上下文 13.6k 起。
+- vision.7 在 dashboard `send()` 里先拦 `^/`，发 `{cmd:"slash"}`，由本地命令注册表执行，模型调用 0 次。
+
+思考档：
+- 0.53 默认 high；短聊天不关思考。
+- vision.7 短聊天 thinking=disabled；代码/长任务 low。省的是 reasoning/完成 token，但这部分没有 API key，无法给出真实账单数字；只能确认请求侧不增。
+- 代码任务 low 对质量的影响未做真实评测，不能声称“无条件质量不降”；这是当前省钱方案的主要风险点。
+
+日账与外部 AI：
+- 0.53 无每日 token 闸；vision.7 12 万/日，80% 强制 off，100% 拒单。
+- 网页 AI 桥 usage 全 0；GLM 不进主模型工具表，主账 0。
+
+结论：
+- 固定上下文：不比 0.53 贵（-1 token）。
+- 按钮、短聊天、日账、网页 AI/GLM：明确省。
+- 代码任务：省 reasoning token，但质量未验证；把这部分当“已证明省且质量不降”不成立。

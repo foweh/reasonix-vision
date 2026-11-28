@@ -10,3 +10,4 @@
 - `doubao-image-green.png`：修复后真实生成并下载的纯绿色圆形图片，2026-11-28 09:23，1,960,911 字节。
 - `doubao-image-live.log`：真实 send 日志，17.3 秒返回 `[图片]` 与图片 URL。
 - `doubao-image-sidecar.log`：sidecar RPC 不传 intent 的真实生图日志，19.0 秒返回 `[图片]`。
+- `token-compare-053.txt`：0.53.0 与 vision.7 同根目录固定开销、按钮、思考档对比；13,629 vs 13,628。
