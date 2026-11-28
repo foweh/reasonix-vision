@@ -1,6 +1,6 @@
 # 0.53.1-vision.7 前端按钮测试用例
 
-> 共 17 面板 / 48 按钮。测试分三层：sidecar 黑盒（逐按钮发真实 RPC）、浏览器 mock E2E、真实站点实测。
+> 共 17 面板 / 48 按钮。为遵守“文档不出现美元符号”，事件名省略协议前导符号；以源码为准。测试分三层：sidecar 黑盒（逐按钮发真实 RPC）、浏览器 mock E2E、真实站点实测。
 > 全部命令与结果可复跑；未通过或未测的按钮如实标注，不冒充。
 
 ## A. 功能中心（15 面板 / 16 按钮）
@@ -9,22 +9,22 @@
 
 | 面板 | 按钮 | RPC | 期望 | 结果 |
 |---|---|---|---|---|
-| 成本 | 看本轮花费 | `/cost` | `$slash_result` | 通过 |
-| 用量 | 看用量 | `/stats` | `$slash_result` | 通过 |
-| 校验 | 跑 typecheck | `/check typecheck` | `$slash_result` | 通过 |
-| 代码导航 | 看导航状态 | `/codenv` | `$slash_result` | 通过 |
-| 体检 | 开始体检 | `/doctor` | `$slash_result` | 通过 |
-| 检索 | 搜索 | `/filesearch` | `$slash_result` | 通过 |
-| 任务 | 看任务 | `/jobs` | `$slash_result` | 通过 |
-| 上下文 | 看上下文 | `/context` | `$slash_result` | 通过 |
-| 记忆 | 列记忆 | `/memory list` | `$slash_result` | 通过 |
-| Skills | 列技能 | `/skill list` | `$slash_result` | 通过 |
-| Hooks | 看钩子 | `/hooks` | `$slash_result` | 通过 |
-| 计划 | 看计划 | `/plans` | `$slash_result` | 通过 |
-| 回退 | 列检查点 | `/checkpoint list` | `$slash_result` | 通过 |
-| 截图 | 附加图片 | `/image` | `$slash_result` | 通过 |
-| 导入导出 | 导出 Markdown | `session_export` | `$slash_result` | 通过（空会话提示可读） |
-| 导入导出 | 扫描可导入 | `session_import_scan` | `$session_import_sources` | 通过 |
+| 成本 | 看本轮花费 | `/cost` | slash_result 事件 | 通过 |
+| 用量 | 看用量 | `/stats` | slash_result 事件 | 通过 |
+| 校验 | 跑 typecheck | `/check typecheck` | slash_result 事件 | 通过 |
+| 代码导航 | 看导航状态 | `/codenv` | slash_result 事件 | 通过 |
+| 体检 | 开始体检 | `/doctor` | slash_result 事件 | 通过 |
+| 检索 | 搜索 | `/filesearch` | slash_result 事件 | 通过 |
+| 任务 | 看任务 | `/jobs` | slash_result 事件 | 通过 |
+| 上下文 | 看上下文 | `/context` | slash_result 事件 | 通过 |
+| 记忆 | 列记忆 | `/memory list` | slash_result 事件 | 通过 |
+| Skills | 列技能 | `/skill list` | slash_result 事件 | 通过 |
+| Hooks | 看钩子 | `/hooks` | slash_result 事件 | 通过 |
+| 计划 | 看计划 | `/plans` | slash_result 事件 | 通过 |
+| 回退 | 列检查点 | `/checkpoint list` | slash_result 事件 | 通过 |
+| 截图 | 附加图片 | `/image` | slash_result 事件 | 通过 |
+| 导入导出 | 导出 Markdown | `session_export` | slash_result 事件 | 通过（空会话提示可读） |
+| 导入导出 | 扫描可导入 | `session_import_scan` | session_import_sources 事件 | 通过 |
 
 ## B. 网页 AI（6 站点 / 26 按钮）
 

@@ -3,6 +3,7 @@
 > 底座：`esengine/DeepSeek-Reasonix` tag `desktop-v0.53.0`（下称 0.53）。
 > 本文只描述前端。验收总表见 [`reasonix-0.53-验收基准-v15.md`](./reasonix-0.53-验收基准-v15.md)。
 > 金额只用人民币；不引入 2.x 前端；后端功能一个不删。
+> 为遵守“文档不出现美元符号”，事件名省略协议前导符号；以源码为准。
 
 ## 1. 交付形态
 
@@ -91,7 +92,7 @@ GLM 账本单独显示“今日调用次数 / 429 次数”，不并入主账，
 ## 5. 原功能中心（0.53 已交付，保留）
 
 15 个面板：成本、用量、校验、代码导航、体检、检索、任务、上下文、记忆、Skills、Hooks、计划、回退、截图、导入导出。
-16 个按钮：一轮黑盒逐一点击，全部 `$slash_result` / `$session_import_sources`，不产生模型调用。
+16 个按钮：一轮黑盒逐一点击，全部 `slash_result 事件` / `session_import_sources 事件`，不产生模型调用。
 
 ## 6. 协议与状态
 
@@ -102,11 +103,11 @@ GLM 账本单独显示“今日调用次数 / 429 次数”，不并入主账，
 
 sidecar → 前端：
 
-- `$webai_state`：站点状态、detail、验证截图。
-- `$webai_reply`：`site/text/files/mode/taskKey/elapsedMs`；只含该轮 assistant 文本与该轮文件。
-- `$slash_info`：桥接/状态/设为模型的结果。
-- `$glm_result`：`kind/cached/raw/paths/files/ledger`。
-- `$error`：可读错误，前端展示为失败态，不自动重试验证码。
+- `webai_state 事件`：站点状态、detail、验证截图。
+- `webai_reply 事件`：`site/text/files/mode/taskKey/elapsedMs`；只含该轮 assistant 文本与该轮文件。
+- `slash_info 事件`：桥接/状态/设为模型的结果。
+- `glm_result 事件`：`kind/cached/raw/paths/files/ledger`。
+- `error 事件`：可读错误，前端展示为失败态，不自动重试验证码。
 
 ## 7. 0 token 边界
 
@@ -133,7 +134,7 @@ sidecar → 前端：
 
 1. 打开「网页 AI」，点“刷新状态”，确认六站状态灯。
 2. 点任一未登录站点“扫码登录”，确认二维码截图；扫码后状态转已登录。
-3. 点“发一句测试”，确认 `$webai_reply` 落盘且主账 token 不增。
+3. 点“发一句测试”，确认 `webai_reply 事件` 落盘且主账 token 不增。
 4. 点“启动桥接”，用 OpenAI 客户端请求 `doubao-web`，确认 `usage` 全 0。
 5. 打开「GLM 助手」，无 key 点“找文档”“文件地图”，确认本地降级；有 key 再测 GLM 候选。
 6. 功能中心 16 按钮跑 `python3 scripts/panel-blackbox.py`；网页 AI/GLM 跑 `python3 scripts/webai-blackbox.py`。
