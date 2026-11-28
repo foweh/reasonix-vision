@@ -192,6 +192,22 @@ describe("file map service", () => {
     expect(calls.count).toBe(1);
   });
 
+  it("日预算 250 用完后同一自然日不再调 GLM", async () => {
+    const root = await tempDir();
+    const mapDir = join(root, ".map");
+    await writeFile(join(root, "a.ts"), "export function A() {}\n");
+    const calls = { count: 0 };
+    const store = new FileMapStore(mapDir);
+    const service = new FileMapService({ root, store, summarizer: fakeSummarizer(calls) });
+    await service.scan();
+    const state = await store.loadState();
+    state.glmCalls = state.glmBudget;
+    await store.saveState(state);
+    const blocked = await service.update({ maxGlm: 1 });
+    expect(blocked.summarized).toBe(0);
+    expect(calls.count).toBe(0);
+  });
+
   it("改一个文件只新增一条摘要；删除后标记 stale", async () => {
     const root = await tempDir();
     const mapDir = join(root, ".map");

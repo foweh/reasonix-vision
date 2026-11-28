@@ -436,11 +436,11 @@ query: GLM 面板在哪
 | 阶段 | 状态 | 证据 |
 |---|---|---|
 | P0 文档/资源 | 完成 | 本文件、原话、验收清单；GitHub `b48dead` |
-| P1 扫描/存储/查询/工具/CLI | 完成核心 | `tests/file-map.test.ts` 14/14；`scripts/file-map-blackbox.sh` 通过 |
+| P1 扫描/存储/查询/工具/CLI | 完成核心 | `tests/file-map.test.ts` 15/15；`scripts/file-map-blackbox.sh` 通过 |
 | P2 GLM 摘要 | 基础完成，待真机 | 真实 `glm-4-flash` 1 次调用摘要 2 文件；429/断点待测 |
 | P3 项目导出/UI | 未开始 | `map export`、dashboard 面板无 |
 | P4 后台 24h | 脚本已写，未跑 | `scripts/systemd/*`、`scripts/install-reasonix-mapd.sh` |
-| P5 验收/版本 | P1 版本已标注；全量未确认 | `--version` = `0.53.1-vision.9`；全量重跑中 |
+| P5 验收/版本 | P1 工程门通过；24h 未跑 | `--version` = `0.53.1-vision.9`；smoke PASS；全量 310/310 |
 
 ## 10. 技术决策记录（ADR）
 
@@ -477,7 +477,8 @@ query: GLM 面板在哪
 - 资源盘点：GLM 免费接口、Quark 登录态、GitHub token、nav-keeper 新旧版、code-map-ai、rg/navkeeper 实测。
 - 需求原话、规划、验收清单、状态双图，已提交 GitHub（`b48dead`）。
 - P1 代码：`file-map-scanner.ts`、`file-map-store.ts`、`file-map-query.ts`、`file-map-service.ts`、`file-map-tool.ts`、`cli/commands/map.ts`；`file_map` 已挂进 code 模式。
-- 白盒：`tests/file-map.test.ts` 14/14；黑盒：`scripts/file-map-blackbox.sh` 通过；真实 GLM 小样：1 次调用摘要 2 个文件。
+- 白盒：`tests/file-map.test.ts` 15/15；黑盒：`scripts/file-map-blackbox.sh` 通过；真实 GLM 小样：1 次调用摘要 2 个文件。
+- 冒烟：`SMOKE PASS (0.53.1-vision.9)`；16 按钮/15 面板、10 个网页 AI/GLM 按钮全过。
 - `npm run lint`、`npm run typecheck`、`npm run build` 通过。
 - 已 bump 到 `0.53.1-vision.9`，`--version` 已核对；文档明确写“P1 内测，非完整 v9 发布”。
 

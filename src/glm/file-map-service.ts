@@ -156,7 +156,8 @@ export class FileMapService {
       const scan = await this.scan();
       const entries = await this.store.loadEntries();
       const state = await this.store.loadState();
-      const budget = Math.max(0, Math.min(state.glmBudget, opts.maxGlm ?? state.glmBudget));
+      const remaining = Math.max(0, state.glmBudget - state.glmCalls);
+      const budget = Math.max(0, Math.min(remaining, opts.maxGlm ?? remaining));
       const pending = entries.filter((e) => e.status === "pending");
       if (pending.length === 0 || !this.summarizer.available) {
         return {

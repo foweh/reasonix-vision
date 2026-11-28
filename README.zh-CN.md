@@ -18,7 +18,7 @@
   <strong><a href="https://discord.gg/XF78rEME2D">Discord</a></strong>
 </p>
 
-> **本仓库为 `0.53.1-vision.9` 的「文件地图 P1」内测版，不是完整 v9 发布**：在 `desktop-v0.53.0` 上保留 6 个网页 AI 适配、17 个本地功能面板、0 token RPC 与豆包外包监工。GLM 不再参与网页 AI 路由，只做本机文件地图：`reasonix map scan/update/find/status`、`file_map` top-N 工具、14 项白盒与黑盒脚本已实现。仍未完成：24h 调度、dashboard 面板、`map export`、429/断点故障注入和全平台覆盖，见 [`docs/验收基准/GLM文件地图-验收清单-v1.md`](./docs/验收基准/GLM文件地图-验收清单-v1.md) 与 [`docs/规划`](./docs/规划/GLM全盘文件地图与工程规范-v1.md)。功能归属、按钮测试和实测证据见 [`docs/验收基准/reasonix-0.53-豆包派活路由与验收-v2.md`](./docs/验收基准/reasonix-0.53-豆包派活路由与验收-v2.md)。金额只显示人民币；不包含 2.x 前端。前端设计见 [`v2`](./docs/验收基准/reasonix-0.53-前端设计文档-v2.md)，按钮用例见 [`vision.8`](./docs/验收基准/按钮测试用例-vision.8.md)，原始证据见 [`vision.8`](./docs/验收基准/证据/delegation-live-v8.json)。
+> **本仓库为 `0.53.1-vision.9` 的「文件地图 P1」内测版，不是完整 v9 发布**：在 `desktop-v0.53.0` 上保留 6 个网页 AI 适配、17 个本地功能面板、0 token RPC 与豆包外包监工。GLM 不再参与网页 AI 路由，只做本机文件地图：`reasonix map scan/update/find/status`、`file_map` top-N 工具、15 项白盒与黑盒脚本已实现。仍未完成：24h 调度、dashboard 面板、`map export`、429/断点故障注入和全平台覆盖，见 [`docs/验收基准/GLM文件地图-验收清单-v1.md`](./docs/验收基准/GLM文件地图-验收清单-v1.md) 与 [`docs/规划`](./docs/规划/GLM全盘文件地图与工程规范-v1.md)。本地部署与验收见 [`vision.9`](./docs/验收基准/本地部署与验收指引-vision.9.md)；功能归属、按钮测试和实测证据见 [`docs/验收基准/reasonix-0.53-豆包派活路由与验收-v2.md`](./docs/验收基准/reasonix-0.53-豆包派活路由与验收-v2.md)。金额只显示人民币；不包含 2.x 前端。前端设计见 [`v2`](./docs/验收基准/reasonix-0.53-前端设计文档-v2.md)，按钮用例见 [`vision.8`](./docs/验收基准/按钮测试用例-vision.8.md)，原始证据见 [`vision.8`](./docs/验收基准/证据/delegation-live-v8.json)。
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reasonix"><img src="https://img.shields.io/npm/v/reasonix.svg?style=flat-square&color=cb3837&labelColor=161b22&logo=npm&logoColor=white" alt="npm version"/></a>

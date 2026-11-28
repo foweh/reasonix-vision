@@ -19,20 +19,20 @@
 | R9 | 严格代码/文档/打包规范 | 新增文件进 `src/glm`、测试进 `tests`、脚本进 `scripts`；lint/typecheck/build 过 | 本规划 §6、工程门 | P1 通过 |
 | R10 | 需求原话、交付对照、变更控制 | 原话/规划/验收已建；交付对照按 P1 更新 | 本文件 + 原话 | P1 部分 |
 | R11 | 资源调度：夸克/GitHub/云服务器/豆包 | 资源已盘点；Quark/GitHub 凭证可用；本轮未真正跑豆包云电脑 | 本规划 §3.3 | 部分 |
-| R12 | 白盒 + 黑盒 + 用例 | 14 项白盒 + 黑盒脚本；部分用例未覆盖 | `tests/file-map.test.ts`、`scripts/file-map-blackbox.sh` | P1 部分 |
+| R12 | 白盒 + 黑盒 + 用例 | 15 项白盒 + 黑盒脚本；部分用例未覆盖 | `tests/file-map.test.ts`、`scripts/file-map-blackbox.sh` | P1 部分 |
 | R13 | 版本号标注、不冒充 | 已 bump 到 `0.53.1-vision.9`，并明确标注“P1 内测，非完整 v9” | `--version`；README | 已标注 |
 
 ## 2. 工程门（实现后必须全过）
 
-- [ ] `git diff --diff-filter=D desktop-v0.53.0..HEAD` 输出为空（0.53 后端零删除）；待本轮提交后复跑。
+- [x] `git diff --diff-filter=D desktop-v0.53.0..HEAD` 输出为空（0.53 后端零删除）；实际 deleted=0。
 - [x] `npm run lint` 通过（767 files）。
 - [x] `npm run typecheck` 通过。
-- [ ] `npx vitest run` 全量通过；本轮全量回归运行中（P1 前 2 个注释违规已修）。
-- [ ] `bash scripts/smoke-vision8.sh`（或后续 smoke）通过；本轮未跑。
-- [ ] 功能中心黑盒：15 面板 + 16 按钮通过（若新增面板/按钮，更新计数并重测）。
-- [ ] 网页 AI 黑盒：10 按钮通过（GLM 不参与路由）。
+- [x] `npx vitest run` 全量通过：310 文件 / 3888 通过 / 9 跳过；本轮新增日预算用例后 `tests/file-map.test.ts` 15/15；4 个 UI 文件因并发构建阻塞，单独复跑 4/4、8 项通过。
+- [x] `bash scripts/smoke-vision8.sh` 通过：`SMOKE PASS (0.53.1-vision.9)`；16 按钮/15 面板、10 个网页 AI/GLM 按钮、文件地图黑盒全过。
+- [x] 功能中心黑盒：15 面板 + 16 按钮通过（`ALL PASS: 16 buttons, 15 panels`）。
+- [x] 网页 AI 黑盒：10 按钮通过（`ALL PASS: 10 webai/GLM buttons`）。
 - [x] 版本号 `node dist/cli/index.js --version` 输出 `0.53.1-vision.9`（P1 内测，非完整 v9 发布）。
-- [ ] README 顶部状态、部署指引、验收证据已更新。
+- [x] README 顶部状态已更新为 v9 文件地图 P1；验收证据已补。部署指引待补。
 
 ## 3. 白盒用例（实现后填结果）
 
@@ -74,7 +74,7 @@
 | B11 | 导出 | `map export --project <repo>` | `docs/state/文件地图.md` 无绝对路径 | 待填 | [ ] |
 | B12 | 24h | 真机跑一天 | 无崩溃、预算内、覆盖率报告 | 待填 | [ ] |
 | B13 | 版本 | `reasonix --version` | `0.53.1-vision.9` | 实际输出 `0.53.1-vision.9` | [x] |
-| B14 | 回归 | smoke + 全量 vitest | 全绿、0 删除 | 全量回归运行中 | [ ] |
+| B14 | 回归 | smoke + 全量 vitest | 全绿、0 删除 | smoke PASS；310/310 文件通过（主跑+4 单独复跑）；deleted=0 | [x] |
 
 ## 5. 按钮/面板测试（若新增 UI）
 
@@ -92,7 +92,7 @@
 
 ## 6. 验收结论
 
-- 总判定：**P1 核心通过，整体未通过**。
-- 已完成：扫描/增量/查询/`file_map`/CLI + 14 项白盒 + 黑盒；真实 GLM 小样本 1 次调用成功。
-- 未完成：P2 完整 429/250 批次/断点真机、P3 导出/UI、P4 24h、版本 bump、全量回归确认。
+- 总判定：**P1 核心与工程门通过，整体 v9 未通过**。
+- 已完成：扫描/增量/查询/`file_map`/CLI + 15 项白盒 + 黑盒；真实 GLM 小样本 1 次调用成功。
+- 未完成：P2 完整 429/250 批次/断点真机、P3 导出/UI、P4 24h；版本已 bump，工程门已过。
 - 下一次验收先跑 §3/§4 未测项；未测项保留 `[ ]`，不得写“已完成”。
