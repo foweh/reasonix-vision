@@ -17,7 +17,8 @@ describe("功能中心按钮映射（vision.6）", () => {
     for (const panel of PANEL_DEFS) {
       for (const button of panel.buttons) {
         if (button.kind === "slash") expect(button.command?.trim()).toBeTruthy();
-        if (button.kind === "rpc") expect(["session_import_scan", "session_export"]).toContain(button.command);
+        if (button.kind === "rpc")
+          expect(["session_import_scan", "session_export"]).toContain(button.command);
       }
     }
   });

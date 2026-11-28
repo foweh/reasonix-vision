@@ -2,7 +2,14 @@ import { type DeepSeekClient, Usage } from "./client.js";
 import type { ReasoningEffort } from "./config.js";
 import type { PauseGate } from "./core/pause-gate.js";
 import { pauseGate as defaultPauseGate } from "./core/pause-gate.js";
+import { addTokens, dailyVerdict } from "./cost/daily-budget.js";
 import { type HookPayload, type ResolvedHook, runHooks } from "./hooks.js";
+import {
+  type AutoEffort,
+  autoEffortEnabled,
+  classifyEffort,
+  thinkingForEffort,
+} from "./loop/auto-effort.js";
 import {
   DEFAULT_MAX_RESULT_CHARS,
   DEFAULT_MAX_RESULT_TOKENS,
@@ -192,6 +199,7 @@ export class CacheFirstLoop {
     return this._steerConsumed;
   }
 
+  private _turnAutoEffort?: AutoEffort;
   private _turnSelfCorrected = false;
   private _foldedThisTurn = false;
   private context!: ContextManager;
@@ -622,8 +630,29 @@ export class CacheFirstLoop {
   }
 
   async *step(userInput: string, opts: StepOptions = {}): AsyncGenerator<LoopEvent> {
-    // Reset per-turn flags.
+    // Reset per-turn flags. Auto effort is decided once per user turn:
+    // short chat → thinking disabled; code/task/long → low thinking. No manual level.
     this._steerConsumed = false;
+    const daily = dailyVerdict();
+    if (daily === "stop") {
+      yield {
+        turn: this._turn,
+        role: "error",
+        content: "",
+        error: "今日 token 已达 12 万上限，已停止模型调用；明天再试或改用网页 AI/GLM。",
+      };
+      this._steerQueue.length = 0;
+      return;
+    }
+    if (daily === "off") {
+      yield {
+        turn: this._turn,
+        role: "warning",
+        content: "今日 token 已过 80%，本轮强制关闭思考。",
+      };
+    }
+    this._turnAutoEffort =
+      daily === "off" ? "off" : autoEffortEnabled() ? classifyEffort(userInput) : undefined;
 
     // Budget gate runs FIRST, before any per-turn state mutation, so a
     // refusal leaves the loop unchanged and the user can correct the
@@ -826,7 +855,12 @@ export class CacheFirstLoop {
             messages,
             toolSpecs,
             signal,
-            reasoningEffort: this.reasoningEffort,
+            reasoningEffort: this._turnAutoEffort
+              ? thinkingForEffort(this._turnAutoEffort).reasoningEffort
+              : this.reasoningEffort,
+            thinking: this._turnAutoEffort
+              ? thinkingForEffort(this._turnAutoEffort).thinking
+              : thinkingModeForModel(this.model),
             turn: this._turn,
           });
           assistantContent = result.assistantContent;
@@ -840,8 +874,12 @@ export class CacheFirstLoop {
             messages,
             tools: toolSpecs.length ? toolSpecs : undefined,
             signal,
-            thinking: thinkingModeForModel(callModel),
-            reasoningEffort: this.reasoningEffort,
+            thinking: this._turnAutoEffort
+              ? thinkingForEffort(this._turnAutoEffort).thinking
+              : thinkingModeForModel(callModel),
+            reasoningEffort: this._turnAutoEffort
+              ? thinkingForEffort(this._turnAutoEffort).reasoningEffort
+              : this.reasoningEffort,
           });
           assistantContent = resp.content;
           reasoningContent = resp.reasoningContent ?? "";
@@ -900,7 +938,11 @@ export class CacheFirstLoop {
 
       // Attribute under the actual model used (escalated → pro, else
       // this.model) so cost/usage logs reflect reality.
-      const turnStats = this.stats.record(this._turn, this.model, usage ?? new Usage());
+      const effectiveUsage = usage ?? new Usage();
+      const turnStats = this.stats.record(this._turn, this.model, effectiveUsage);
+      addTokens(
+        effectiveUsage.totalTokens || effectiveUsage.promptTokens + effectiveUsage.completionTokens,
+      );
 
       // Carry cumulative stats across app restarts.
       if (this.sessionName) {

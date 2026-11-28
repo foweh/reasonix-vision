@@ -1,7 +1,6 @@
 import { release } from "node:os";
 import { loadRateLimit, loadTheme, resolveThemePreference } from "@/config.js";
 import { getLanguage, t } from "@/i18n/index.js";
-import { formatCost } from "../../theme/tokens.js";
 import { DEEPSEEK_CONTEXT_TOKENS, DEFAULT_CONTEXT_TOKENS, pricingFor } from "@/telemetry/stats.js";
 import { countTokensBounded } from "@/tokenizer.js";
 import { VERSION } from "@/version.js";
@@ -10,6 +9,7 @@ import { computeCtxBreakdown } from "../../ctx-breakdown.js";
 import { buildFeedbackDiagnostic, buildFeedbackIssueUrl } from "../../feedback.js";
 import { formatLifecycleStatus } from "../../lifecycle-observability.js";
 import { openUrl } from "../../open-url.js";
+import { formatCost } from "../../theme/tokens.js";
 import type { SlashHandler } from "../dispatch.js";
 import { compactNum } from "../helpers.js";
 

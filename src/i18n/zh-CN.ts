@@ -270,7 +270,8 @@ export const zhCN: TranslationSchema = {
       unsupported: "不支持的语言代码：{code}。支持的语言：{supported}。",
     },
     budget: {
-      description: "会话人民币上限 — 80% 时警告，100% 时拒绝下一轮。默认关闭。单独 /budget 显示状态",
+      description:
+        "会话人民币上限 — 80% 时警告，100% 时拒绝下一轮。默认关闭。单独 /budget 显示状态",
       argsHint: "[usd|off]",
     },
     mcp: { description: "列出附加到此会话的 MCP 服务器 + 工具" },

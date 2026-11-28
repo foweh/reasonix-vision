@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoEffortEnabled, classifyEffort } from "../src/loop/auto-effort.js";
+import { autoEffortEnabled, classifyEffort, thinkingForEffort } from "../src/loop/auto-effort.js";
 
 describe("classifyEffort", () => {
   it("closes thinking for greetings and one-line questions", () => {
@@ -25,11 +25,22 @@ describe("classifyEffort", () => {
   });
 });
 
+describe("thinkingForEffort", () => {
+  it("简单聊天关闭思考且不发 reasoning_effort", () => {
+    expect(thinkingForEffort("off")).toEqual({ thinking: "disabled" });
+  });
+  it("代码与长任务只开 low 思考，不给 medium/high", () => {
+    expect(thinkingForEffort("low")).toEqual({ thinking: "enabled", reasoningEffort: "low" });
+  });
+});
+
 describe("autoEffortEnabled", () => {
   it("honours the kill switch", () => {
     expect(autoEffortEnabled({ REASONIX_AUTO_EFFORT: "0" } as NodeJS.ProcessEnv)).toBe(false);
     expect(autoEffortEnabled({} as NodeJS.ProcessEnv)).toBe(true);
     expect(autoEffortEnabled({ VITEST: "1" } as NodeJS.ProcessEnv)).toBe(false);
-    expect(autoEffortEnabled({ VITEST: "1", REASONIX_AUTO_EFFORT: "1" } as NodeJS.ProcessEnv)).toBe(true);
+    expect(autoEffortEnabled({ VITEST: "1", REASONIX_AUTO_EFFORT: "1" } as NodeJS.ProcessEnv)).toBe(
+      true,
+    );
   });
 });

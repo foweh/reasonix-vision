@@ -576,7 +576,7 @@ export type OutgoingCommand = { tabId?: string } & (
   | { cmd: "glm_cache_clear" }
 );
 
-// ---- vision.7 网页 AI / GLM（全部走本地 RPC，0 模型 token）----
+// vision.7 网页 AI / GLM：全部走本地 RPC，0 模型 token
 export type WebAiStatus = "logged_out" | "waiting_scan" | "logged_in" | "needs_human" | "busy" | "error";
 export type WebAiState = { site: string; status: WebAiStatus; detail: string; updatedAt: string; screenshot?: string; lastReply?: string };
 export type WebAiStateEvent = { type: "$webai_state"; state: WebAiState };

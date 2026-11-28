@@ -1,0 +1,61 @@
+Reasonix 0.53.1-vision.7 实测输出
+采集日期：2026-11-28（Asia/Shanghai）
+底座：desktop-v0.53.0
+规划提交：968fc9b 2026-11-28 07:39:52 +0800
+首条代码：f176d8d 2026-11-28 07:49:56 +0800
+
+== 1. 六站登录态（tools-matrix） ==
+doubao logged_in 已登录，可发送
+kimi 07:50 waiting_scan（已弹二维码）；09:02 二维码过期回到 logged_out，重新点扫码即可
+qwen logged_in 已登录，可发送（页面仍显示“登录可同步历史对话”）
+deepseek waiting_scan 请用手机扫码登录（微信二维码 iframe 200x200）
+glm logged_in 已登录，可发送
+yuanbao logged_in 已登录，可发送
+
+== 2. 真实一发一收 ==
+doubao  text=PONG-doubao  mode=chat  elapsedMs=39308
+glm     text=PONG-glm     mode=chat  elapsedMs=8591
+yuanbao text=PONG-yuanbao mode=chat  elapsedMs=6142
+qwen    发送成功，但回复“你好，我无法回答这个问题，我们换一个话题聊聊吧。”，未拿到 PONG-qwen
+
+== 3. OpenAI 兼容桥（真实豆包） ==
+HTTP 200
+content=BRIDGE-OK
+usage={prompt_tokens:0,completion_tokens:0,total_tokens:0}
+reasonix={site:"doubao",mode:"chat",files:[],taskKey:"doubao:chat:other",elapsedMs:36795}
+
+== 4. 豆包云电脑派活 ==
+已执行：新工作任务 -> 云电脑 -> 输入“在云电脑里新建一个文本文件，写入：CLOUD-OK，然后只回复：CLOUD-OK” -> 发送
+9.5 秒后页面状态：正在工作中
+未取回最终结果：等待期间 Chrome 被环境重启，任务页丢失；不冒充完成
+
+== 5. 豆包生图 ==
+请求：请生成一张纯红色圆形的图片，只回复图片，不要文字
+结果：账号提示“额度紧张，晚点我要休息一下了。开通豆包订阅，持续为你服务”
+未生成图片；已加“额度不足/限流”可读错误与“免费/今天”元数据过滤
+
+== 6. 拟人点击日志 ==
+文件：~/.reasonix/webai-clicks.log
+总点击 71 次；trusted=true 71/71
+抖动 X -6..6；抖动 Y -6..6；按下时长 50..150ms
+覆盖 doubao/kimi/qwen/deepseek/glm/yuanbao/fixture
+
+== 7. 找文件 token 实测 ==
+精确词 rg DAILY_TOKEN_CAP src = 74 token / 3 行
+模糊词 rg "日账|上限|拒单|预算|额度" src = 1212 token / 25 行
+整文件 src/loop.ts = 10075 token / 1126 行
+结论：精确词最省；模糊词贵且有噪声；整文件读最贵，禁止。
+
+== 8. 冒烟（最近一次） ==
+version: 0.53.1-vision.7
+7 个新测试文件：23/23 通过
+webai_status: browser=ready · doubao:logged_in kimi:waiting_scan qwen:logged_in deepseek:waiting_scan glm:logged_in yuanbao:logged_in
+glm_get: 未配置 GLM key
+webai_bridge_start: http://127.0.0.1:9417/v1
+功能中心黑盒：ALL PASS: 16 buttons, 15 panels
+网页 AI/GLM 黑盒：ALL PASS: 9 webai/GLM buttons
+SMOKE PASS (0.53.1-vision.7)
+
+== 9. 二维码证据 ==
+docs/验收基准/证据/扫码-kimi.png 122,548 bytes waiting_scan
+docs/验收基准/证据/扫码-deepseek.png 75,828 bytes waiting_scan

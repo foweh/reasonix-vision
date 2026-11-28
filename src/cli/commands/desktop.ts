@@ -1,8 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, mkdirSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { isAbsolute, join, resolve } from "node:path";
 import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { stdin } from "node:process";
 import { createInterface } from "node:readline";
 import { toApprovalPrompt } from "@reasonix/core-utils";
@@ -69,11 +69,6 @@ import {
   pauseGate,
 } from "../../core/pause-gate.js";
 import { autoResolveVerdict } from "../../core/pause-policy.js";
-import { GlmAssistant, clearGlmCache } from "../../glm/assistant.js";
-import { loadGlmConfig, readGlmLedger, saveGlmConfig } from "../../glm/client.js";
-import { WebAiBridge } from "../../webai/bridge.js";
-import type { WebAiIntent } from "../../webai/router.js";
-import { WebAiManager, type WebAiState } from "../../webai/session.js";
 import { augmentProcessPath } from "../../desktop/login-shell-path.js";
 import {
   type MemoryEntryDetail,
@@ -96,6 +91,8 @@ import {
   takeQQPendingInteraction,
 } from "../../desktop/qq-turn-routing.js";
 import { loadDotenv } from "../../env.js";
+import { GlmAssistant, clearGlmCache } from "../../glm/assistant.js";
+import { loadGlmConfig, readGlmLedger, saveGlmConfig } from "../../glm/client.js";
 import { type ResolvedHook, formatHookOutcomeMessage, loadHooks, runHooks } from "../../hooks.js";
 import {
   CacheFirstLoop,
@@ -103,6 +100,7 @@ import {
   ImmutablePrefix,
   type LoopAbortOptions,
 } from "../../index.js";
+import { hasLanguageServer } from "../../lsp/client.js";
 import { parseMcpSpec } from "../../mcp/spec.js";
 import {
   deleteSession,
@@ -132,7 +130,9 @@ import {
   contentToText,
   loadImageAttachment,
 } from "../../vision.js";
-import { hasLanguageServer } from "../../lsp/client.js";
+import { WebAiBridge } from "../../webai/bridge.js";
+import type { WebAiIntent } from "../../webai/router.js";
+import { WebAiManager, type WebAiState } from "../../webai/session.js";
 import { handleSlash } from "../ui/slash/dispatch.js";
 import { formatCost } from "../ui/theme/tokens.js";
 import { type McpRuntime, createMcpRuntime } from "./mcp-runtime.js";
@@ -227,7 +227,15 @@ type InMessage = { tabId?: string } & (
   | { cmd: "desktop_resync" }
   | { cmd: "webai_status" }
   | { cmd: "webai_login"; site: string }
-  | { cmd: "webai_send"; site: string; prompt: string; intent?: WebAiIntent; taskName?: string; fresh?: boolean; mode?: "chat" | "cloud" }
+  | {
+      cmd: "webai_send";
+      site: string;
+      prompt: string;
+      intent?: WebAiIntent;
+      taskName?: string;
+      fresh?: boolean;
+      mode?: "chat" | "cloud";
+    }
   | { cmd: "webai_resume"; site: string }
   | { cmd: "webai_focus"; site: string }
   | { cmd: "webai_bridge_start" }
@@ -561,9 +569,28 @@ interface SlashResultEvent {
   text: string;
 }
 
-interface WebAiStateEvent { type: "$webai_state"; state: WebAiState; }
-interface WebAiReplyEvent { type: "$webai_reply"; site: string; text: string; files: string[]; mode: "chat" | "cloud"; taskKey: string; elapsedMs: number; }
-interface GlmResultEvent { type: "$glm_result"; kind: "find_docs" | "file_map" | "config" | "cache"; cached: boolean; raw: string; paths?: string[]; files?: number; ledger?: ReturnType<typeof readGlmLedger>; }
+interface WebAiStateEvent {
+  type: "$webai_state";
+  state: WebAiState;
+}
+interface WebAiReplyEvent {
+  type: "$webai_reply";
+  site: string;
+  text: string;
+  files: string[];
+  mode: "chat" | "cloud";
+  taskKey: string;
+  elapsedMs: number;
+}
+interface GlmResultEvent {
+  type: "$glm_result";
+  kind: "find_docs" | "file_map" | "config" | "cache";
+  cached: boolean;
+  raw: string;
+  paths?: string[];
+  files?: number;
+  ledger?: ReturnType<typeof readGlmLedger>;
+}
 interface SlashInfoEvent {
   type: "$slash_info";
   nonce: number;
@@ -2250,7 +2277,9 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
     broadcastQQSettings();
   }
 
-  const webai = new WebAiManager((ev) => { emit({ type: "$webai_state", state: ev.state }); });
+  const webai = new WebAiManager((ev) => {
+    emit({ type: "$webai_state", state: ev.state });
+  });
   const webaiBridge = new WebAiBridge(webai);
   let glmAssistant = new GlmAssistant();
   const webaiBusy = new Set<string>();
@@ -2271,84 +2300,184 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       void (async () => {
         try {
           const browser = await webai.browserReady();
-          emit({ type: "$slash_info", nonce: 0, command: "webai_status", text: `browser=${browser ? "ready" : "offline"} · ${webai.allStates().map((s) => `${s.site}:${s.status}`).join("  ")}` });
-        } catch (err) { emit({ type: "$error", message: `webai_status: ${(err as Error).message}` }); }
+          const states = browser ? await webai.statusAll() : webai.allStates();
+          emit({
+            type: "$slash_info",
+            nonce: 0,
+            command: "webai_status",
+            text: `browser=${browser ? "ready" : "offline"} · ${states.map((s) => `${s.site}:${s.status}`).join("  ")}`,
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `webai_status: ${(err as Error).message}` });
+        }
       })();
       return;
     }
     if (msg.cmd === "webai_login") {
       void (async () => {
-        try { const state = await webai.login(msg.site); emit({ type: "$webai_state", state }); }
-        catch (err) { emit({ type: "$error", message: `webai_login: ${(err as Error).message}` }); }
+        try {
+          const state = await webai.login(msg.site);
+          emit({ type: "$webai_state", state });
+        } catch (err) {
+          emit({ type: "$error", message: `webai_login: ${(err as Error).message}` });
+        }
       })();
       return;
     }
     if (msg.cmd === "webai_resume") {
-      if (!webai.resume(msg.site)) emit({ type: "$error", message: `webai_resume: ${msg.site} 没有等待中的验证` });
+      if (!webai.resume(msg.site))
+        emit({ type: "$error", message: `webai_resume: ${msg.site} 没有等待中的验证` });
       return;
     }
     if (msg.cmd === "webai_focus") {
-      void (async () => { try { await webai.focus(msg.site); } catch (err) { emit({ type: "$error", message: `webai_focus: ${(err as Error).message}` }); } })();
+      void (async () => {
+        try {
+          await webai.focus(msg.site);
+        } catch (err) {
+          emit({ type: "$error", message: `webai_focus: ${(err as Error).message}` });
+        }
+      })();
       return;
     }
     if (msg.cmd === "webai_send") {
-      if (webaiBusy.has(msg.site)) { emit({ type: "$error", message: `webai_send: ${msg.site} 还有任务在跑，先等它完成` }); return; }
+      if (webaiBusy.has(msg.site)) {
+        emit({ type: "$error", message: `webai_send: ${msg.site} 还有任务在跑，先等它完成` });
+        return;
+      }
       webaiBusy.add(msg.site);
       void (async () => {
         try {
-          const result = await webai.send({ site: msg.site, prompt: msg.prompt, intent: msg.intent, taskName: msg.taskName, fresh: msg.fresh, mode: msg.mode });
-          emit({ type: "$webai_reply", site: result.site, text: result.text, files: result.files, mode: result.mode, taskKey: result.taskKey, elapsedMs: result.elapsedMs });
-        } catch (err) { emit({ type: "$error", message: `webai_send: ${(err as Error).message}` }); }
-        finally { webaiBusy.delete(msg.site); }
+          const result = await webai.send({
+            site: msg.site,
+            prompt: msg.prompt,
+            intent: msg.intent,
+            taskName: msg.taskName,
+            fresh: msg.fresh,
+            mode: msg.mode,
+          });
+          emit({
+            type: "$webai_reply",
+            site: result.site,
+            text: result.text,
+            files: result.files,
+            mode: result.mode,
+            taskKey: result.taskKey,
+            elapsedMs: result.elapsedMs,
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `webai_send: ${(err as Error).message}` });
+        } finally {
+          webaiBusy.delete(msg.site);
+        }
       })();
       return;
     }
     if (msg.cmd === "webai_bridge_start") {
       void (async () => {
-        try { const url = await webaiBridge.start(); emit({ type: "$slash_info", nonce: 0, command: "webai_bridge", text: `桥接已启动：${url}` }); }
-        catch (err) { emit({ type: "$error", message: `webai_bridge_start: ${(err as Error).message}` }); }
+        try {
+          const url = await webaiBridge.start();
+          emit({
+            type: "$slash_info",
+            nonce: 0,
+            command: "webai_bridge",
+            text: `桥接已启动：${url}`,
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `webai_bridge_start: ${(err as Error).message}` });
+        }
       })();
       return;
     }
     if (msg.cmd === "webai_bridge_stop") {
-      void (async () => { await webaiBridge.stop(); emit({ type: "$slash_info", nonce: 0, command: "webai_bridge", text: "桥接已停止" }); })();
+      void (async () => {
+        await webaiBridge.stop();
+        emit({ type: "$slash_info", nonce: 0, command: "webai_bridge", text: "桥接已停止" });
+      })();
       return;
     }
     if (msg.cmd === "webai_use_model") {
       try {
-        saveBaseUrl(webaiBridge.url); saveModel(`${msg.site}-web`); saveApiKey("webai-local");
-        emit({ type: "$slash_info", nonce: 0, command: "webai_use_model", text: `已切到网页 AI：${msg.site}-web（baseUrl ${webaiBridge.url}）。需要本地工具时切回 API 模型。` });
-      } catch (err) { emit({ type: "$error", message: `webai_use_model: ${(err as Error).message}` }); }
+        saveBaseUrl(webaiBridge.url);
+        saveModel(`${msg.site}-web`);
+        saveApiKey("webai-local");
+        emit({
+          type: "$slash_info",
+          nonce: 0,
+          command: "webai_use_model",
+          text: `已切到网页 AI：${msg.site}-web（baseUrl ${webaiBridge.url}）。需要本地工具时切回 API 模型。`,
+        });
+      } catch (err) {
+        emit({ type: "$error", message: `webai_use_model: ${(err as Error).message}` });
+      }
       return;
     }
     if (msg.cmd === "glm_get") {
       const cfg = loadGlmConfig();
-      emit({ type: "$glm_result", kind: "config", cached: false, raw: cfg.apiKey ? `已配置 ${cfg.model} · ${cfg.baseUrl}` : "未配置 GLM key", ledger: readGlmLedger() });
+      emit({
+        type: "$glm_result",
+        kind: "config",
+        cached: false,
+        raw: cfg.apiKey ? `已配置 ${cfg.model} · ${cfg.baseUrl}` : "未配置 GLM key",
+        ledger: readGlmLedger(),
+      });
       return;
     }
     if (msg.cmd === "glm_config_save") {
-      try { saveGlmConfig({ apiKey: msg.apiKey, baseUrl: msg.baseUrl, model: msg.model }); glmAssistant = new GlmAssistant(); emit({ type: "$glm_result", kind: "config", cached: false, raw: "GLM 配置已保存（独立账本，不进主账）" }); }
-      catch (err) { emit({ type: "$error", message: `glm_config_save: ${(err as Error).message}` }); }
+      try {
+        saveGlmConfig({ apiKey: msg.apiKey, baseUrl: msg.baseUrl, model: msg.model });
+        glmAssistant = new GlmAssistant();
+        emit({
+          type: "$glm_result",
+          kind: "config",
+          cached: false,
+          raw: "GLM 配置已保存（独立账本，不进主账）",
+        });
+      } catch (err) {
+        emit({ type: "$error", message: `glm_config_save: ${(err as Error).message}` });
+      }
       return;
     }
     if (msg.cmd === "glm_find_docs") {
       void (async () => {
         const root = tabs.get(lastActiveTabId)?.rootDir ?? first.rootDir;
-        try { const r = await glmAssistant.findDocs(msg.query, root); emit({ type: "$glm_result", kind: "find_docs", cached: r.cached, raw: r.raw, paths: r.candidates, ledger: readGlmLedger() }); }
-        catch (err) { emit({ type: "$error", message: `glm_find_docs: ${(err as Error).message}` }); }
+        try {
+          const r = await glmAssistant.findDocs(msg.query, root);
+          emit({
+            type: "$glm_result",
+            kind: "find_docs",
+            cached: r.cached,
+            raw: r.raw,
+            paths: r.candidates,
+            ledger: readGlmLedger(),
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `glm_find_docs: ${(err as Error).message}` });
+        }
       })();
       return;
     }
     if (msg.cmd === "glm_file_map") {
       void (async () => {
         const root = tabs.get(lastActiveTabId)?.rootDir ?? first.rootDir;
-        try { const r = await glmAssistant.fileMap(root); emit({ type: "$glm_result", kind: "file_map", cached: r.cached, raw: r.raw, files: r.files, ledger: readGlmLedger() }); }
-        catch (err) { emit({ type: "$error", message: `glm_file_map: ${(err as Error).message}` }); }
+        try {
+          const r = await glmAssistant.fileMap(root);
+          emit({
+            type: "$glm_result",
+            kind: "file_map",
+            cached: r.cached,
+            raw: r.raw,
+            files: r.files,
+            ledger: readGlmLedger(),
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `glm_file_map: ${(err as Error).message}` });
+        }
       })();
       return;
     }
     if (msg.cmd === "glm_cache_clear") {
-      clearGlmCache(); emit({ type: "$glm_result", kind: "cache", cached: false, raw: "GLM 缓存已清空" });
+      clearGlmCache();
+      emit({ type: "$glm_result", kind: "cache", cached: false, raw: "GLM 缓存已清空" });
       return;
     }
     if (msg.cmd === "tab_open") {
@@ -3026,7 +3155,16 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
         lines.push(`## ${m.role}`, "", contentToText(m.content), "");
       }
       if (lines.length === 0) {
-        emit({ type: "$slash_result", nonce, command: "session_export", ok: false, text: "empty session — nothing to export" }, tab.id);
+        emit(
+          {
+            type: "$slash_result",
+            nonce,
+            command: "session_export",
+            ok: false,
+            text: "empty session — nothing to export",
+          },
+          tab.id,
+        );
         return;
       }
       try {
@@ -3034,9 +3172,27 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
         mkdirSync(dir, { recursive: true });
         const path = join(dir, `${tab.currentSession || "session"}-${timestampSuffix()}.md`);
         writeFileSync(path, lines.join("\n"), "utf8");
-        emit({ type: "$slash_result", nonce, command: "session_export", ok: true, text: `exported ${lines.length} lines → ${path}` }, tab.id);
+        emit(
+          {
+            type: "$slash_result",
+            nonce,
+            command: "session_export",
+            ok: true,
+            text: `exported ${lines.length} lines → ${path}`,
+          },
+          tab.id,
+        );
       } catch (err) {
-        emit({ type: "$slash_result", nonce, command: "session_export", ok: false, text: `export failed: ${(err as Error).message}` }, tab.id);
+        emit(
+          {
+            type: "$slash_result",
+            nonce,
+            command: "session_export",
+            ok: false,
+            text: `export failed: ${(err as Error).message}`,
+          },
+          tab.id,
+        );
       }
       return;
     }
@@ -3047,13 +3203,25 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       const argv = parts.map((p) => p.replace(/^["']|["']$/g, ""));
       const name = (argv.shift() ?? "").toLowerCase();
       if (!name) {
-        emit({ type: "$slash_result", nonce, command: "", ok: false, text: "empty command" }, tab.id);
+        emit(
+          { type: "$slash_result", nonce, command: "", ok: false, text: "empty command" },
+          tab.id,
+        );
         return;
       }
       const postInfo = (text: string) =>
         emit({ type: "$slash_info", nonce, command: name, text }, tab.id);
       if (!tab.runtime) {
-        emit({ type: "$slash_result", nonce, command: name, ok: false, text: "Not configured yet — paste your DeepSeek API key first." }, tab.id);
+        emit(
+          {
+            type: "$slash_result",
+            nonce,
+            command: name,
+            ok: false,
+            text: "Not configured yet — paste your DeepSeek API key first.",
+          },
+          tab.id,
+        );
         return;
       }
       const loop = tab.runtime.loop;
@@ -3078,44 +3246,84 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       if (name === "filesearch") {
         const query = argv.join(" ").trim();
         if (!query) {
-          emit({ type: "$slash_result", nonce, command: name, ok: false, text: "usage: /filesearch <keyword>" }, tab.id);
+          emit(
+            {
+              type: "$slash_result",
+              nonce,
+              command: name,
+              ok: false,
+              text: "usage: /filesearch <keyword>",
+            },
+            tab.id,
+          );
           return;
         }
         void (async () => {
           const q = query.toLowerCase();
           const files = await getFileIndexFor(tab).catch(() => []);
           const symbols = await getSymbolIndexFor(tab).catch(() => []);
-          const fileHits = files.filter((f) => f.path.toLowerCase().includes(q)).slice(0, 8).map((f) => `  ${f.path}`);
-          const symbolHits = symbols.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 8).map((s) => `  ${s.path}:${s.line}  ${s.name} (${s.kind})`);
+          const fileHits = files
+            .filter((f) => f.path.toLowerCase().includes(q))
+            .slice(0, 8)
+            .map((f) => `  ${f.path}`);
+          const symbolHits = symbols
+            .filter((s) => s.name.toLowerCase().includes(q))
+            .slice(0, 8)
+            .map((s) => `  ${s.path}:${s.line}  ${s.name} (${s.kind})`);
           const lines = [
             `query: ${query}  ·  ${files.length} files / ${symbols.length} symbols indexed`,
             ...(fileHits.length ? ["files:", ...fileHits] : []),
             ...(symbolHits.length ? ["symbols:", ...symbolHits] : []),
           ];
-          if (fileHits.length === 0 && symbolHits.length === 0) lines.push("no hit in the local index");
-          emit({ type: "$slash_result", nonce, command: name, ok: true, text: lines.join("\n") }, tab.id);
+          if (fileHits.length === 0 && symbolHits.length === 0)
+            lines.push("no hit in the local index");
+          emit(
+            { type: "$slash_result", nonce, command: name, ok: true, text: lines.join("\n") },
+            tab.id,
+          );
         })();
         return;
       }
       if (name === "image") {
         const rawPath = argv.join(" ").trim();
         if (!rawPath) {
-          emit({ type: "$slash_result", nonce, command: name, ok: false, text: "usage: /image <path>" }, tab.id);
+          emit(
+            {
+              type: "$slash_result",
+              nonce,
+              command: name,
+              ok: false,
+              text: "usage: /image <path>",
+            },
+            tab.id,
+          );
           return;
         }
         try {
           const abs = isAbsolute(rawPath) ? rawPath : resolve(tab.rootDir, rawPath);
           const image = loadImageAttachment(abs, rawPath);
           tab.pendingImages.push(image);
-          emit({
-            type: "$slash_result",
-            nonce,
-            command: name,
-            ok: true,
-            text: `attached ${image.mime} · ${Math.round(image.bytes / 1024)}KB · ~1024 tok/张\nnext message will include this image (${tab.pendingImages.length} pending)`,
-          }, tab.id);
+          emit(
+            {
+              type: "$slash_result",
+              nonce,
+              command: name,
+              ok: true,
+              text: `attached ${image.mime} · ${Math.round(image.bytes / 1024)}KB · ~1024 tok/张\nnext message will include this image (${tab.pendingImages.length} pending)`,
+            },
+            tab.id,
+          );
         } catch (err) {
-          emit({ type: "$slash_result", nonce, command: name, ok: false, text: (err as Error).message }, tab.id);
+          emit(
+            {
+              type: "$slash_result",
+              nonce,
+              command: name,
+              ok: false,
+              text: (err as Error).message,
+            },
+            tab.id,
+          );
         }
         return;
       }
@@ -3131,16 +3339,27 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
         sessionId: tab.currentSession,
         touchedFiles: () => [] as string[],
         postInfo,
-        postDoctor: (checks: ReadonlyArray<{ label: string; level: "ok" | "warn" | "fail"; detail: string }>) => {
+        postDoctor: (
+          checks: ReadonlyArray<{ label: string; level: "ok" | "warn" | "fail"; detail: string }>,
+        ) => {
           const icon = { ok: "✓", warn: "!", fail: "✗" } as const;
           postInfo(checks.map((c) => `${icon[c.level]} ${c.label} — ${c.detail}`).join("\n"));
         },
-        postUsage: (u: { turn: number; promptTokens: number; outputTokens: number; cacheHit: number; cost: number; sessionCost: number }) => {
-          postInfo([
-            `turn #${u.turn}`,
-            `prompt ${u.promptTokens} tok · output ${u.outputTokens} tok · cache ${(u.cacheHit * 100).toFixed(1)}%`,
-            `this turn ${formatCost(u.cost)} · session ${formatCost(u.sessionCost)}`,
-          ].join("\n"));
+        postUsage: (u: {
+          turn: number;
+          promptTokens: number;
+          outputTokens: number;
+          cacheHit: number;
+          cost: number;
+          sessionCost: number;
+        }) => {
+          postInfo(
+            [
+              `turn #${u.turn}`,
+              `prompt ${u.promptTokens} tok · output ${u.outputTokens} tok · cache ${(u.cacheHit * 100).toFixed(1)}%`,
+              `this turn ${formatCost(u.cost)} · session ${formatCost(u.sessionCost)}`,
+            ].join("\n"),
+          );
         },
       };
       try {
@@ -3148,7 +3367,16 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
         const text = result.info?.trim() || (result.unknown ? `unknown command: /${name}` : "");
         emit({ type: "$slash_result", nonce, command: name, ok: !result.unknown, text }, tab.id);
       } catch (err) {
-        emit({ type: "$slash_result", nonce, command: name, ok: false, text: `/${name} failed: ${(err as Error).message}` }, tab.id);
+        emit(
+          {
+            type: "$slash_result",
+            nonce,
+            command: name,
+            ok: false,
+            text: `/${name} failed: ${(err as Error).message}`,
+          },
+          tab.id,
+        );
       }
       return;
     }

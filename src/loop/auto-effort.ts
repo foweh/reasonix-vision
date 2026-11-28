@@ -19,11 +19,7 @@ function looksLikeCode(text: string): boolean {
   return CODE_SIGNALS.some((re) => re.test(text));
 }
 
-/**
- * Fully automatic: the caller never picks a level.
- * - short greetings / one-line questions → off (no reasoning at all)
- * - anything code-ish, long, or task-shaped → low
- */
+/** 全自动：问候/短问 → off；代码、长文、任务 → low；调用方不选档。 */
 export function classifyEffort(text: string): AutoEffort {
   const t = text.trim();
   if (!t) return "off";
@@ -35,12 +31,17 @@ export function classifyEffort(text: string): AutoEffort {
   return "off";
 }
 
-/**
- * Env kill switch: `REASONIX_AUTO_EFFORT=0` restores the old manual picker.
- * Under vitest the auto picker is off unless explicitly forced on, so existing
- * loop tests keep asserting the exact payload they were written for; the
- * classifier itself is unit-tested directly.
- */
+/** Turn-level wire values; no manual medium/high. */
+export function thinkingForEffort(level: AutoEffort): {
+  thinking: "disabled" | "enabled";
+  reasoningEffort?: "low";
+} {
+  return level === "off"
+    ? { thinking: "disabled" }
+    : { thinking: "enabled", reasoningEffort: "low" };
+}
+
+/** `REASONIX_AUTO_EFFORT=0` 可恢复手动档；vitest 下默认关，除非显式 =1。 */
 export function autoEffortEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.REASONIX_AUTO_EFFORT === "0") return false;
   if (env.VITEST && env.REASONIX_AUTO_EFFORT !== "1") return false;

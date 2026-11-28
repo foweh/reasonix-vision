@@ -46,7 +46,11 @@ function readonlyInTests(path?: string): boolean {
   return path === undefined && Boolean(process.env.VITEST);
 }
 
-export function addTokens(n: number, path: string = ledgerPath(), now: Date = new Date()): DailyLedger {
+export function addTokens(
+  n: number,
+  path: string = ledgerPath(),
+  now: Date = new Date(),
+): DailyLedger {
   if (readonlyInTests(path === ledgerPath() ? undefined : path)) return readLedger(path, now);
   const cur = readLedger(path, now);
   const next: DailyLedger = { date: cur.date, tokens: cur.tokens + Math.max(0, Math.round(n)) };

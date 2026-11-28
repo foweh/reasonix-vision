@@ -11,7 +11,8 @@ export interface StreamModelOptions {
   messages: ChatMessage[];
   toolSpecs: ToolSpec[];
   signal: AbortSignal;
-  reasoningEffort: ReasoningEffort;
+  reasoningEffort?: ReasoningEffort;
+  thinking?: "enabled" | "disabled";
   turn: number;
 }
 
@@ -25,7 +26,7 @@ export interface StreamModelResult {
 export async function* streamModelResponse(
   opts: StreamModelOptions,
 ): AsyncGenerator<LoopEvent, StreamModelResult, void> {
-  const { client, model, messages, toolSpecs, signal, reasoningEffort, turn } = opts;
+  const { client, model, messages, toolSpecs, signal, reasoningEffort, thinking, turn } = opts;
   let assistantContent = "";
   let reasoningContent = "";
   let usage: Usage | null = null;
@@ -37,7 +38,7 @@ export async function* streamModelResponse(
     messages,
     tools: toolSpecs.length ? toolSpecs : undefined,
     signal,
-    thinking: thinkingModeForModel(model),
+    thinking: thinking ?? thinkingModeForModel(model),
     reasoningEffort,
   })) {
     if (chunk.reasoningDelta) {

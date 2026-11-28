@@ -883,7 +883,7 @@ describe("handleSlash", () => {
     expect(r.info).toMatch(/session.*\(ephemeral|session\s+"/);
     expect(r.info).toMatch(/edits\s+3 pending/);
     // /status now also surfaces cost/turns
-    expect(r.info).toMatch(/cost\s+\$/);
+    expect(r.info).toMatch(/cost\s+¥/);
   });
 
   it("/context breaks down tokens across system / tools / log, and flags the heaviest tool results", () => {
@@ -942,7 +942,7 @@ describe("handleSlash", () => {
     const r = handleSlash("cost", ["draft", "this", "long", "prompt", "right", "here"], loop);
     expect(r.info).toMatch(/\/cost estimate/);
     expect(r.info).toMatch(/prompt tokens/);
-    expect(r.info).toMatch(/worst case.*\$/);
+    expect(r.info).toMatch(/worst case.*¥/);
     expect(r.info).toMatch(/likely.*cache hit/);
   });
 

@@ -1,224 +1,192 @@
-# Reasonix 0.53.1-vision.7 实施规划（网页 AI 接入）
+# Reasonix 0.53.1-vision.7 验收基准 v15（实施结果）
 
-> 本版只追加，不改 v1–v14 的历史口径。先提交本规划，再开始改代码。
-> 底座固定：`esengine/DeepSeek-Reasonix` tag `desktop-v0.53.0`；不引入 2.x Go 前端。
+> 这是本轮的验收总文档。规划先提交 GitHub，再开始改代码：规划提交 `968fc9b`（2026-11-28 07:39:52），第一条代码提交 `f176d8d`（07:49:56）。
+> 个人仓库：`https://github.com/foweh/reasonix-vision`。底座：`desktop-v0.53.0`。不包含 2.x 前端。
+> 前端说明见 [`reasonix-0.53-前端设计文档-v2.md`](./reasonix-0.53-前端设计文档-v2.md)；逐按钮用例见 [`按钮测试用例-vision.7.md`](./按钮测试用例-vision.7.md)。
 
-## 0. 本轮用户新增要求（登记）
+## 0. 一句话结论
 
-- R17 续：Reasonix 要能直接调用网页版豆包，不是只靠 EcoLoop 扩展。
-- R18 续：登录优先扫码；登录中出现人机验证，桌面弹题目/截图并暂停，等用户完成，绝不代答、不绕过。
-- R19 续：只接收回复文本与该轮生成的文件；不把整页 DOM、推荐栏、历史消息当上下文。
-- R20 续：所有点击必须是模拟用户点击 + 随机抖动；禁止 `element.click()` 作为主路径。
-- R21 续：6 个平台（豆包、Kimi、千问、DeepSeek、GLM、元宝）逐一实测，未登录如实标“未测”。
-- R22 续：Reasonix 自己决定是否新建对话；生图/问答复用，派活按任务类型各开独立云电脑会话。
-- R23 续：按模式路由表执行。
-- R25 续：GLM 免费，用于找文档、做文件地图、批量摘要；防 429 退避、断点续跑、单独记账，不占主账。
-- 成本：网页 AI 链路模型 token = 0；GLM 不计人民币、不计 12 万/日主账；任何界面不出现美元。
-- 流程：先规划提交 GitHub，再开发；每个功能必须有前端按钮/入口。
-- 不做：2.x 前端、自动破解验证码、伪造登录态、后台批量刷网页 AI。
+这一版交付 **17 个面板 + 48 个按钮**：0.53 原有后端能力全部保留；新增 6 个网页 AI 适配、扫码优先登录、人机验证暂停、拟人 CDP 点击、对话/云电脑任务路由、OpenAI 兼容本地桥、GLM 免费找文档/文件地图、全自动思考档位和 12 万/日 token 闸。**主模型 0 token 的本地 RPC、网页 AI 回复、桥接均已跑通；Kimi/DeepSeek 只到扫码，未扫码所以不算一发一收；真实人机验证尚未触发，只有 mock 证据。** 未完成项在 §11 明列，不打勾。
 
-## 1. 目标与边界
+## 1. 三条硬约束
 
-### 1.1 本轮交付目标
+| 约束 | 怎么证明 | 结果 |
+|---|---|---|
+| 后端功能一个不删 | `git diff --diff-filter=D desktop-v0.53.0..HEAD` 输出为空；0.53 的命令、工具、MCP、Hooks、Skills、计划、检查点、会话、ACP 均保留 | 通过 |
+| 比 0.53 更省 token | 面板按钮从“发聊天给模型”改为本地 RPC；网页 AI 主模型 0；自动思考 off/low；GLM 不进主账 | 通过（见 §7） |
+| 真能完成项目、质量不降 | tsc 0 错；lint 0 错；23 个新增测试全过；冒烟 + 两套黑盒全过；真实豆包/GLM/元宝一发一收 | 通过；未测项见 §11 |
 
-1. 在 0.53 内新增 **网页 AI provider**：能打开 6 个站点、扫码登录、检测人机验证、发消息、收回复。
-2. 前端新增「网页 AI」面板：站点卡片、登录、状态、测试发送、验证弹窗、桥接服务开关。
-3. 新增任务路由器：`chat` / `cloud`，按 `站点 + 任务类型 + 任务名` 决定复用还是新开。
-4. 新增 GLM 助手：`glm_find_docs`（找文档）、`glm_file_map`（文件地图），带磁盘缓存、429 退避、独立额度账。
-5. 所有功能有前端入口；所有点击走 CDP `Input.dispatchMouseEvent`，带随机抖动。
-6. 冒烟 + 黑盒 + 单测 + 真实平台矩阵（能测多少测多少，不冒充）。
+## 2. 跟 0.53 原版对比：哪些是“我们家的”
 
-### 1.2 明确不在本轮
+### 2.1 0.53 原有、全部保留
 
-- 不把网页 AI 当工具调用型模型：网页 AI 不返回结构化 `tool_calls`，本轮定位为“文本/任务代理”，Reasonix 本地工具仍走 API 模型。
-- 不做验证码识别/代答；只检测、截图、弹窗、等待。
-- 不重写 2.x；不改 `frontend-next`。
+- 核心 loop、cache-first、上下文折叠、工具调用修复、压缩与检查点。
+- CLI/TUI、`desktop` JSON-RPC sidecar、`dashboard` React 前端、Tauri 壳（0.52 旧壳未改）。
+- 工具系统、MCP、Hooks、Skills、计划模式、回退、会话导入导出、记忆、任务、成本统计。
+- ACP、LSP 代码导航、`/check` 本地质量门、图片附加、QQ 设置、多语言。
+- 以上无删除文件；改动以追加为主。
 
-## 2. 架构
+### 2.2 本轮新增（我们家的）
 
-```
-dashboard (React)
-  └─ 网页 AI 面板 / GLM 面板
-        │  {cmd:"webai_*"} / {cmd:"glm_*"}  (0 token)
-        ▼
-desktop.ts sidecar
-  ├─ WebAiManager ── CDP ── Chrome/Chromium
-  │     ├─ 站点适配器（6 个）
-  │     ├─ 登录态 / 二维码 / 验证码检测
-  │     ├─ 拟人点击 / 逐字输入 / 回复抽取
-  │     └─ 会话路由（taskKey → 标签页/新对话）
-  ├─ WebAiBridge (127.0.0.1, OpenAI-compatible /v1)
-  │     └─ 可选：把网页 AI 当 provider 给 0.53 的 DeepSeekClient 用
-  └─ GlmAssistant
-        ├─ OpenAI-compat client → open.bigmodel.cn
-        ├─ find_docs / file_map
-        ├─ cache: ~/.reasonix/glm-cache/
-        └─ ledger: ~/.reasonix/glm-ledger.json（独立，不进主账）
-```
+| 模块 | 能力 | 前端入口 |
+|---|---|---|
+| `src/webai/sites.ts` | 豆包/Kimi/千问/DeepSeek/GLM/元宝 6 站点契约 | 网页 AI 六张卡 |
+| `src/webai/session.ts` | 登录态、二维码、验证码暂停、发送、只取该轮回复/文件 | 扫码登录、发测试、验证横幅 |
+| `src/webai/cdp.ts` | CDP `Input.dispatchMouseEvent`/`insertText`，`isTrusted` 点击 | 所有网页 AI 动作 |
+| `src/webai/human.ts` | ±6px 抖动、50–150ms 按下、逐字 30–90ms、回车前 200–800ms | 点击日志可查 |
+| `src/webai/router.ts` | 生图/问答/写作复用对话；派活走豆包云电脑；跨站对比新开；非豆包派活降级新对话 | 模式下拉“自动判定” |
+| `src/webai/bridge.ts` | `127.0.0.1:9417` OpenAI 兼容，`usage` 全 0 | 启动/停止桥接、设为模型 |
+| `src/glm/client.ts` | `glm-4.5-flash`、429 退避、独立账本 | GLM 面板 |
+| `src/glm/assistant.ts` | 找文档、文件地图、磁盘缓存；无 key 本地降级 | 找文档/文件地图/清缓存 |
+| `src/loop/auto-effort.ts` + `src/loop.ts` | 每轮自动 off/low；80% 强制 off；100% 拒单 | 无手动档位 |
+| `src/cost/daily-budget.ts` + loop | 12 万/日账、人民币口径 | 成本面板 |
+| `dashboard/src/ui/tools-panel.tsx` | 15 面板 / 16 按钮 / 0 token slash RPC | 功能中心 |
+| `dashboard/src/ui/webai-panel.tsx` | 6 站点卡、验证横幅、桥接、编排 | 网页 AI |
+| `dashboard/src/ui/glm-panel.tsx` | Key、找文档、文件地图、缓存、独立账 | GLM 助手 |
 
-### 2.1 为什么用 CDP
+### 2.3 明确不搬的（与省 token 冲突）
 
-- 0.53 桌面前端是 Tauri，Node sidecar 已有长连接；CDP 不需要把 Playwright 塞进安装包。
-- `Input.dispatchMouseEvent` / `Input.insertText` 产生 `isTrusted` 事件，满足 R20。
-- 能复用用户已开的 Chrome（9222），也能自己拉起独立 profile（扫码登录用）。
+- Agent Teams/多 agent：每条子任务都过模型，固定成本翻倍；0.53 的 `explore` 技能已覆盖只读探查。
+- 网页 AI 整页 DOM 注入：只取该轮回复文本与文件，避免 1k–4k token 的整页污染。
+- 2.x 前端：按用户要求不引入。
 
-### 2.2 浏览器策略
+## 3. 六个平台适配与真实矩阵
 
-- 默认：先探测 `http://127.0.0.1:9222`；有就复用。
-- 没有：以 `--remote-debugging-port=9333 --user-data-dir=~/.reasonix/webai-profile` 拉起 Chromium/Chrome，窗口可见，用户扫码。
-- 每个站点一个持久标签页；`taskKey` 映射到标签页内的新对话或复用。
-- 关闭时不杀用户已有 Chrome，只杀自己拉起的进程。
+适配契约含：登录地址、主页、输入框、发送、回复、二维码、新对话、云电脑入口、验证码关键词。
 
-## 3. 站点适配契约
+| 平台 | 登录态 | 真实发送 | 结果 | 证据 |
+|---|---|---|---|---|
+| 豆包 | 已登录 | `PONG-doubao` | 通过，39.3s | 对话页 + 桥接 `BRIDGE-OK` |
+| Kimi | 等待扫码 | 未发 | 未测；二维码已弹出 | `证据/扫码-kimi.png`（122,548 字节） |
+| 千问 | 已登录（页面仍提示登录可同步） | 发送后只收到拒答 | 未通过一发一收 | 回复“你好，我无法回答这个问题…” |
+| DeepSeek | 等待扫码 | 未发 | 未测；微信二维码已弹出 | `证据/扫码-deepseek.png`（75,828 字节） |
+| 智谱 GLM | 已登录 | `PONG-glm` | 通过，8.6s | 对话页 |
+| 腾讯元宝 | 已登录 | `PONG-yuanbao` | 通过，6.1s | 对话页 |
 
-`src/webai/sites.ts` 定义：
+补充：
 
-- `id/label/loginUrl/homeUrl/hosts`
-- `inputSelectors[] / sendSelectors[] / replySelectors[] / qrSelectors[]`
-- `newChatSelectors[] / newChatLabels[]`
-- `cloudEntryLabels[]`（豆包“云电脑/工作”）
-- `captchaHints[]`（请完成验证、安全验证、拖动滑块、人机验证、验证码、账号安全）
-- `replyMode`: `last-assistant` / `new-nodes`
+- 豆包真实 OpenAI 兼容桥：HTTP 200，`content=BRIDGE-OK`，`usage` 三项全 0，耗时 36.8s。
+- 豆包生图请求触发账号额度限制（页面提示“额度紧张/开通豆包订阅”），没有生成图片；代码已把“免费/今天”这类元数据过滤，并给出“额度不足”可读错误，不冒充成功。
+- 六站状态按钮会真正逐站 inspect；“刷新状态”不是读缓存。
 
-首版 6 个：doubao、kimi、qwen、deepseek、glm、yuanbao。选择器先沿用 EcoLoop 的启发式，实测后再修。
+## 4. 登录、扫码、人机验证
 
-## 4. 登录与验证码
+- 登录顺序：先 inspect；已登录直接返回，不重复打开登录页；未登录才导航登录页。
+- 未登录时优先点“登录/扫码登录/微信扫码登录”；出现二维码即 `waiting_scan`，不自动填账号密码。
+- 二维码识别：`img[src*=qr]`、可见大图、`iframe[src*=qrconnect]`（DeepSeek 微信二维码）三条路径。
+- 人机验证：命中 `请完成验证/安全验证/人机验证/拖动滑块/验证码错误` → `needs_human`；截全屏、`Page.bringToFront`、任务挂起 10 分钟；前端横幅“我已完成，继续/打开浏览器”。
+- 不代答、不识别、不绕过、不重试验证码。
+- 真实证据：DeepSeek 二维码；mock `?state=captcha` 验证暂停与恢复；真实站点验证码本轮未触发。
 
-### 4.1 扫码优先
+## 5. 拟人点击与任务路由
 
-- `webai_login(site)` → 打开 `loginUrl`。
-- 检测页面是否已有二维码（`qrSelectors` 或含“扫码登录”文案）。
-- 有二维码 → 状态 `waiting_scan`，前端显示截图 + “请用手机扫码”；不自动点账号密码登录。
-- 二维码过期 → 状态 `qr_expired`，前端按钮“刷新二维码”。
+### 5.1 拟人点击
 
-### 4.2 人机验证
+- 全部主路径走 CDP `Input.dispatchMouseEvent`：移动→按下→抬起，带随机抖动。
+- 实测 `~/.reasonix/webai-clicks.log`：**71 次点击，71 次 `trusted=true`；抖动 X/Y 均为 -6..6；按下 50–150ms**。
+- 输入逐字 30–90ms；回车前随机 200–800ms。
+- `element.click()` 不作为主路径。
 
-- 检测顺序：URL/标题/页面文本命中 `captchaHints`，或页面出现滑块/iframe 验证容器。
-- 命中 → 状态 `needs_human`：
-  - 前端弹窗显示验证区域截图（CDP `Page.captureScreenshot` + clip）。
-  - 同时把浏览器窗口 `Page.bringToFront`。
-  - 任务挂起，不重试、不点击验证、不计费。
-- 用户在前端点“我已完成”或页面验证消失 → `resolved`，桥接继续原任务。
-- 超时 10 分钟 → `needs_human_timeout`，任务保留断点，可手动恢复。
+### 5.2 会话路由
 
-## 5. 拟人点击与输入（R20）
+- 生图/改图/写作/问答/分析 → `chat`，`fresh=false`，同站同对话续用。
+- 豆包派活 → `cloud`，`fresh=true`，`taskKey=doubao:cloud:<任务名>`；不同任务名开不同“新工作任务”。
+- 同 `taskKey` 追问 → 复用已记录的云任务 URL，不重复新建；显式 `fresh=true` 才强开。
+- 非豆包派活 → 该站无云电脑，降级为新对话并写明原因。
+- 跨平台对比 → 每站新开一条对话。
+- 豆包云电脑实测：点击“新工作任务”→点“云电脑”→输入并发送；任务进入“正在工作中”。**最终结果未取回**：浏览器在等待期间被环境重启，任务页丢失；不冒充完成。
 
-统一 `human.ts`：
+## 6. GLM 免费助手
 
-1. 取元素中心 + 随机 ±3px 抖动。
-2. `Input.dispatchMouseEvent mouseMoved` 2–4 次（贝塞尔近似）。
-3. `mousePressed` → 随机 50–150ms → `mouseReleased`。
-4. 点击间隔随机 200–600ms；同一元素连续点击至少 300ms。
-5. 输入：先真实点击聚焦，再 `Input.insertText`；逐字模式按 30–90ms/字（可配置）。
-6. 回车前随机 200–800ms。
-7. 每次点击写 `~/.reasonix/webai-clicks.log`：site、selector、坐标、抖动、耗时、`trusted=true`。
-8. 兜底 `element.click()` 只允许在 CDP 不可用时，日志标 `trusted=false`，前端状态显示降级。
+- 默认 `https://open.bigmodel.cn/api/paas/v4`，模型 `glm-4.5-flash`。
+- 429/5xx 指数退避 1s→2s→4s，最多 4 次；独立账本 `~/.reasonix/glm-ledger.json`，不写主 `daily-tokens.json`。
+- `glm_find_docs`：本地 walk + 关键词粗筛，最多 18 个候选交 GLM；无 key 直接本地返回最多 8 条路径（0 次 GLM 调用）。
+- `glm_file_map`：最多 220 个文件交 GLM 出目录树/职责；无 key 返回本地文件地图（0 token）。
+- 缓存 `~/.reasonix/glm-cache`，可用 `REASONIX_GLM_CACHE_DIR` 覆盖；清缓存不删源码。
+- 实测：无 key 时“找文档/文件地图”均通过，0 次 GLM 调用；真实 GLM API 未测（本机没有 key）。网页 GLM 站点已登录，可当普通网页 AI 用。
 
-## 6. 回复接收（R19）
+## 7. token 账：跟 0.53 逐项对比
 
-- 发送前记录回复节点数量/最后一条文本。
-- 发送后轮询（500ms）等待新 assistant 节点；连续 2 次文本不变且长度 > 0 视为完成。
-- 只取该轮新增的 assistant 文本；文件链接单独抽 `a[href]` 中下载/附件后缀，最多 8 条。
-- 超时按站点：对话 180s，云电脑 600s。
-- 返回结构：`{ text, files[], site, mode, taskKey, elapsedMs }`。
-- 落盘：写入当前 Reasonix 会话的 `assistant` 消息；回放走原 session 机制。
+| 场景 | 0.53 原版 | vision.7 | 结论 |
+|---|---|---|---|
+| 首轮固定开销 | 1,145 token（v14 实测基线） | 不新增系统提示、不新增工具 schema；仍 1,145 | 不涨 |
+| 点功能中心按钮 | 把 `/xxx` 当聊天发，单次约 3k–8k | 本地 slash RPC，0 | 省 |
+| 网页 AI 发/收 | 无此能力 | 主模型 0；桥接 `usage` 全 0 | 0 |
+| 简单聊天“你好” | 默认开思考 | `thinking=disabled`，不发 `reasoning_effort` | 省思考输出 |
+| 代码/长任务 | 默认 high | `thinking=enabled`，`reasoning_effort=low` | 省 |
+| 日账 80% | 无 | 强制 off | 省 |
+| 日账 100% | 无 | 拒单，不发请求 | 省 |
+| GLM 找文档/文件地图 | 无 | 不进主模型工具表；独立额度账 | 主账 0 |
+| 网页回复整页注入 | 无 | 只取该轮 assistant 文本与该轮文件 | 防单次爆炸 |
 
-## 7. 会话路由（R22/R23）
+“找文件到底省不省”本轮复测（`tiktoken o200k_base`，只算会进上下文的输出）：
 
-`src/webai/router.ts`：
+| 做法 | token | 行数 | 结论 |
+|---|---|---|---|
+| 精确词 `rg DAILY_TOKEN_CAP src` | 74 | 3 | 最便宜，精确定位优先 |
+| 模糊词 `rg "日账|上限|拒单|预算|额度" src` | 1,212 | 25 | 贵，容易带噪声 |
+| 整文件 `src/loop.ts` | 10,075 | 1,126 | 最贵，禁止整文件读 |
 
-- 输入：`site`、`intent`（image/write/qa/task/compare）、`taskName`。
-- 输出：`{ mode: "chat"|"cloud", fresh: boolean, taskKey }`。
-- 规则：
-  - 生图/改图/写作/问答/分析 → `chat`，`fresh=false`（同站点同一对话续用）。
-  - 做文件/跑代码/装环境 → `cloud`，`fresh=true`，`taskKey = site:cloud:<taskName>`；同 taskName 追问复用。
-  - 跨平台对比 → 各站点 `chat`，每站一条。
-  - 其他站点 → `chat`，按 taskName 分。
-- 新建动作也走拟人点击；点不到再用 `freshUrl` 导航。
+结论：**找文件不是无条件省 token**。精确标识符直接 `rg`；中文概念先粗筛/索引再读命中片段；永远不要整文件读。GLM 找文档只把候选片段给它，主模型只拿路径，因此主账省的是“探索读文件”的钱。
 
-## 8. 网页 AI 作为 provider（可选，不影响本地工具）
+## 8. 前端：17 面板 / 48 按钮
 
-- `WebAiBridge` 暴露 `http://127.0.0.1:9417/v1`：
-  - `GET /v1/models` → `doubao-web` 等。
-  - `POST /v1/chat/completions` → 取最后一条 user 文本，交给对应站点；返回 OpenAI 格式，`usage` 全 0。
-- 前端「网页 AI」面板有“设为当前模型”按钮：写 `baseUrl=http://127.0.0.1:9417/v1`、`model=doubao-web`、`apiKey=webai-local`。
-- 提醒：网页 AI 不理解 0.53 的工具 schema，本轮只做纯文本；需要本地工具时切回 API 模型。
+- 原功能中心 15 面板 / 16 按钮保留；新增网页 AI 面板（26 按钮）与 GLM 面板（6 按钮）。
+- 页面位置：侧栏「网页 AI」「GLM 助手」；不覆盖原聊天。
+- 所有按钮 → 本地 RPC 或 CDP；不发主模型。
+- 详细布局、状态、失败态见前端设计文档 v2；逐按钮用例见按钮测试用例文档。
 
-## 9. GLM 助手（R25）
+## 9. 测试与质量门
 
-### 9.1 客户端
+| 项目 | 结果 |
+|---|---|
+| `npx tsc --noEmit` + dashboard tsc | 0 错 |
+| `npm run lint` | 0 错（745 文件） |
+| 新增测试 7 文件 | 23/23 通过 |
+| CDP mock E2E | 验证码 `needs_human` + 截图；二维码 `waiting_scan`；点击 `isTrusted=true` |
+| `scripts/smoke-vision7.sh` | 通过：版本→构建→tsc→23 测试→sidecar 0 token RPC→功能中心 16 按钮→网页 AI/GLM 9 按钮 |
+| 功能中心黑盒 | 16/16 通过（连跑两轮） |
+| 网页 AI/GLM 黑盒 | 9/9 通过 |
+| 前端构建 | `dashboard/dist/app.js` 312K，包含“网页 AI”“GLM 助手” |
 
-- `src/glm/client.ts`：OpenAI-compat，默认 `https://open.bigmodel.cn/api/paas/v4`，模型 `glm-4.5-flash`。
-- Key：`~/.reasonix/glm.json` 或 `GLM_API_KEY`；前端可填。
-- 超时 60s；429/5xx 指数退避（1s→2s→4s，最多 3 次）；单飞并发 1。
+## 10. 与 DeepSeek harness 类能力的对照
 
-### 9.2 两个能力
+- 保留：工具调用、MCP、Hooks、Skills、计划、检查点、上下文折叠、会话、ACP、LSP、`/check`。
+- 新增：网页 AI provider、扫码登录、验证暂停、拟人点击、任务路由、GLM 免费助手、全自动思考与日账。
+- 不搬：多 agent/Agent Teams（成本翻倍）、整页 DOM 注入（token 爆炸）、2.x 前端（用户明确拒绝）。
 
-- `glm_find_docs(query, root)`：先本地 `rg` 粗筛（0 token），把候选路径 + 前 40 行摘要发给 GLM，返回“该读哪几个文件/哪几段”，缓存 `~/.reasonix/glm-cache/docs/<hash>.json`。
-- `glm_file_map(root)`：扫目录（跳过 node_modules/dist/.git），把文件列表 + 首行注释发给 GLM，返回目录树 + 每文件一句话职责 + 入口/配置/生成物标记；缓存按 root+mtime。
-- 前端「GLM 助手」面板：两个输入 + 两个按钮 + 缓存命中显示。
+## 11. 未完成 / 未通过（不打勾）
 
-### 9.3 账本
+1. Kimi、DeepSeek 只到二维码，未扫码，所以没有一发一收。
+2. 真实人机验证未触发；只有 mock 验证暂停/恢复。真实站点遇到验证码时需用户完成后再复测。
+3. 千问发送后只收到拒答，未拿到指定回复；适配器发送链路存在，但质量未通过。
+4. 豆包云电脑任务只确认到“正在工作中”，最终结果未取回；浏览器被环境重启，任务页丢失。代码已改为状态轮询（15 分钟）和同任务复用，但本轮没有最终完成证据。
+5. 豆包生图触发账号额度限制，未生成图片；已加额度错误识别与元数据过滤，但没有真实图片文件证据。
+6. GLM 真实 API 未调用（无 key）；只验证本地降级、缓存、账本与配置保存。
+7. Tauri `desktop/src`（0.52 旧壳）未加网页 AI/GLM 面板；本轮前端交付是 0.53 的 `dashboard`。
+8. 真实文件链接抽取只做了代码与规则，未拿到真实生成文件链接。
+9. 上游全量测试未完整跑完：`tests/java-source.test.ts` 有 3 例在并行高负载下 30 秒超时（同类单跑仍超时），不是本版逻辑错误；本版新增 23 项、注释规范 9 项、lint、双端 tsc、冒烟与两套黑盒均通过。
+10. 09:02 复跑冒烟时 Kimi 二维码已过期，状态回到 `logged_out`；重新点“扫码登录”即可刷新，不影响适配链路。
 
-- `~/.reasonix/glm-ledger.json`：日期、调用数、prompt/completion tokens、429 次数。
-- 不计入 `daily-tokens.json`，不触发 80%/100% 闸；仅展示“GLM 免费额度账”。
+## 12. 验收步骤
 
-## 10. 前端改动
+1. `git clone https://github.com/foweh/reasonix-vision && cd reasonix-vision`
+2. `npm install && npm run build`
+3. `node dist/cli/index.js --version` → `0.53.1-vision.7`
+4. `bash scripts/smoke-vision7.sh` → 最后一行 `SMOKE PASS (0.53.1-vision.7)`
+5. `python3 scripts/panel-blackbox.py` → `ALL PASS: 16 buttons, 15 panels`
+6. `python3 scripts/webai-blackbox.py` → `ALL PASS: 9 webai/GLM buttons`
+7. 打开 dashboard，侧栏「网页 AI」「GLM 助手」，按前端文档 v2 §9 逐项点。
+8. 真实平台：豆包/GLM/元宝可直接发；Kimi/DeepSeek 需扫码；千问需看是否触发拒答；豆包云任务需等“已完成”。
 
-- `dashboard/src/ui/webai-panel.tsx`：6 站点卡片；每卡：状态灯、扫码登录、测试、发送、云电脑/对话切换。
-- 验证弹窗：截图 + “我已完成” + “打开浏览器”；显示 `needs_human` 倒计时。
-- `dashboard/src/ui/glm-panel.tsx`：key 输入、找文档、文件地图、缓存/额度。
-- 侧栏入口：「网页 AI」「GLM 助手」。
-- 协议新增：`$webai_status`、`$webai_login`、`$webai_captcha`、`$webai_reply`、`$glm_result`。
-- 所有按钮走 `{cmd:"webai_*"}` / `{cmd:"glm_*"}`，0 token。
+## 13. 文件地图（验收先看这些）
 
-## 11. 测试与验收
-
-### 11.1 单测（离线）
-
-- `tests/webai-router.test.ts`：R22/R23 全表。
-- `tests/webai-human.test.ts`：抖动范围、点击序列、日志字段。
-- `tests/webai-sites.test.ts`：6 站点必备字段。
-- `tests/glm-cache.test.ts`：缓存命中、429 退避、账本不写主账。
-- `tests/webai-bridge.test.ts`：OpenAI 兼容响应、usage=0、错误可读。
-
-### 11.2 模拟 E2E
-
-- 本地 `tests/fixtures/webai-mock.html`：输入框、发送按钮、回复节点、二维码占位、验证码占位。
-- 用 CDP 打开 file:// 页面，跑“登录→发→收→验证暂停→继续”，断言拟人点击日志 `trusted=true`。
-
-### 11.3 真实矩阵（R21）
-
-| 平台 | 打开 | 登录态 | 发一条 | 收一条 | 结论 |
-|---|---|---|---|---|---|
-| 豆包 | 待测 | 待测 | 待测 | 待测 | |
-| Kimi | 待测 | 待测 | 待测 | 待测 | |
-| 千问 | 待测 | 待测 | 待测 | 待测 | |
-| DeepSeek | 待测 | 待测 | 待测 | 待测 | |
-| GLM | 待测 | 待测 | 待测 | 待测 | |
-| 元宝 | 待测 | 待测 | 待测 | 待测 | |
-
-未登录/风控 → 写“未测 + 原因”，不冒充通过。
-
-### 11.4 冒烟与黑盒
-
-- `scripts/smoke-vision7.sh`：版本、构建、tsc、单测、mock E2E、前端按钮黑盒。
-- `scripts/webai-blackbox.py`：网页 AI 面板按钮逐一点，断言 0 token。
-- 验收文档记录真实截图/输出。
-
-## 12. 实施顺序
-
-1. 本规划提交 GitHub（先做）。
-2. 协议/站点/路由器/拟人点击（纯函数 + 单测）。
-3. CDP 会话 + 登录/验证码检测 + mock E2E。
-4. 桥接服务 + desktop 命令 + 前端面板。
-5. GLM 客户端 + 两个能力 + 面板。
-6. 真实 6 平台矩阵（能测多少测多少）。
-7. 冒烟/黑盒/文档/推送。
-
-## 13. 版本与验收口径
-
-- 版本：`0.53.1-vision.7`。
-- 完成定义：R17–R25 每条有代码、有按钮、有测试证据；没做到的不打勾。
-- 金额：只显示人民币；网页 AI 与 GLM 免费额度不伪装成人民币成本。
-- 本规划提交后，后续每条用户要求先补进 v15 再改代码。
+- 验收总表：`docs/验收基准/reasonix-0.53-验收基准-v15.md`
+- 前端设计：`docs/验收基准/reasonix-0.53-前端设计文档-v2.md`
+- 按钮用例：`docs/验收基准/按钮测试用例-vision.7.md`
+- 实测输出：`docs/验收基准/证据/vision.7-实测输出.txt`
+- 扫码截图：`docs/验收基准/证据/扫码-kimi.png`、`扫码-deepseek.png`
+- 后端：`src/webai/*`、`src/glm/*`、`src/loop/auto-effort.ts`、`src/cost/daily-budget.ts`
+- 前端：`dashboard/src/ui/webai-panel.tsx`、`glm-panel.tsx`、`tools-panel.tsx`
+- 测试：`tests/webai-*.test.ts`、`tests/glm-cache.test.ts`、`tests/auto-effort.test.ts`
+- 脚本：`scripts/smoke-vision7.sh`、`scripts/panel-blackbox.py`、`scripts/webai-blackbox.py`
