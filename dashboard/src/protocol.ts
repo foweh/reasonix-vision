@@ -594,6 +594,7 @@ export type DelegationResult = {
   task: string;
   slug: string;
   worker?: "doubao";
+  browserMode?: "chat" | "cloud";
   dir?: string;
   files: string[];
   checks: DelegationCheck[];

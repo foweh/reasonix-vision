@@ -24,7 +24,7 @@ grep -q "GLM 助手" dashboard/dist/app.js
 echo "dashboard: $(du -h dashboard/dist/app.js | cut -f1) app.js"
 
 echo "== 4. unit + mock E2E =="
-npx vitest run tests/webai-router.test.ts tests/webai-human.test.ts tests/webai-sites.test.ts tests/webai-bridge.test.ts tests/glm-cache.test.ts tests/webai-cdp-mock.test.ts tests/auto-effort.test.ts tests/delegation-classify.test.ts tests/delegation-artifacts.test.ts tests/delegation-review.test.ts tests/delegation-service.test.ts tests/delegation-panel.test.tsx 2>&1 | tail -8
+npx vitest run tests/webai-router.test.ts tests/webai-human.test.ts tests/webai-sites.test.ts tests/webai-bridge.test.ts tests/glm-cache.test.ts tests/webai-cdp-mock.test.ts tests/auto-effort.test.ts tests/delegation-classify.test.ts tests/delegation-artifacts.test.ts tests/delegation-review.test.ts tests/delegation-service.test.ts tests/delegation-panel.test.tsx tests/delegation-commit.test.ts 2>&1 | tail -8
 
 echo "== 5. sidecar 0-token RPC =="
 python3 - <<'PY'

@@ -121,7 +121,7 @@ export function WebAiPanel({ states, delegation, review, commit, workspaceDir, o
             <button type="button" className="ghost" disabled={!dir} onClick={() => setShowFiles((v) => !v)}>查看产物</button>
           </div>
           {delegation ? <div className="webai-delegation-status">
-            <span>{delegation.mode === "self" ? "留在 0.53：" : "豆包外包："}{delegation.mode === "self" ? delegation.reason : `${delegation.slug} · ${delegation.files.length} 个文件 · ${Math.round(delegation.elapsedMs / 1000)}s`}</span>
+            <span>{delegation.mode === "self" ? "留在 0.53：" : `豆包${delegation.browserMode === "cloud" ? "云电脑" : "对话"}：`}{delegation.mode === "self" ? delegation.reason : `${delegation.slug} · ${delegation.files.length} 个文件 · ${Math.round(delegation.elapsedMs / 1000)}s`}</span>
             <span className={passed ? "ok" : "bad"}>{passed ? "审查通过" : delegation.mode === "self" ? "未外包" : "审查未通过"}</span>
           </div> : null}
           {checks.length ? <ul className="webai-checks">{checks.map((c) => <li key={c.name} data-ok={c.ok}><span>{c.ok ? "✓" : "✕"}</span> {c.name}：{c.detail}</li>)}</ul> : null}

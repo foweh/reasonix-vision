@@ -45,7 +45,8 @@ describe("delegation service", () => {
       ]);
       expect(r.passed).toBe(true);
       expect(calls.length).toBe(1);
-      expect((calls[0] as { mode: string }).mode).toBe("chat");
+      expect((calls[0] as { mode: string }).mode).toBe("cloud");
+      expect((calls[0] as { intent: string }).intent).toBe("task");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

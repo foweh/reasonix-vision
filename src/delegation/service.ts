@@ -40,9 +40,10 @@ export class DelegationService {
       reply = await this.webai.send({
         site: "doubao",
         prompt,
-        intent: "write",
         taskName: slug,
-        mode: "chat",
+        // 用户要求：派代码任务必须选云电脑；生图才是对话模式。
+        mode: "cloud",
+        intent: "task",
         fresh: true,
         expectFiles: 4,
       });
@@ -50,6 +51,7 @@ export class DelegationService {
       return {
         mode: "delegate",
         worker: "doubao",
+        browserMode: "cloud",
         task,
         slug,
         files: [],
@@ -67,6 +69,7 @@ export class DelegationService {
       return {
         mode: "delegate",
         worker: "doubao",
+        browserMode: "cloud",
         task,
         slug,
         files: [],
@@ -82,6 +85,7 @@ export class DelegationService {
     return {
       mode: "delegate",
       worker: "doubao",
+      browserMode: "cloud",
       task,
       slug: basename(written.dir),
       dir: written.dir,
