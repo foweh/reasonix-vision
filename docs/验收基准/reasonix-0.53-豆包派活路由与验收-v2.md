@@ -339,6 +339,7 @@ LangChain 与 Claude 的公开文章都指出：
 - 全量白盒：3864 通过、3 个 Java 用例超时；定位为 `ClassSourceFinder` 显式传 `repoPaths: []` 时仍回退去扫 `~/.m2`/`~/.gradle`。修复后 `tests/java-source.test.ts` 42/42 通过。
 - 找文件实测：精确 `rg` 64 token；`smart_search` 同词 93 token；宽词 `rg` 1,195 token / 25 行；整读 `src/loop.ts` 10,088 token。结论是“选错工具会更贵”，不是“搜索自动省”。
 - 代码导航 `scripts/e2e-code-query.mts`：`get_symbols` / `find_in_code` 正常返回符号与行号。
+- 干净 clone 部署：`npm ci` + dashboard/desktop 依赖 + `npm run build` + `smoke-vision8.sh` 全过，版本 `0.53.1-vision.8`。
 - 部署与逐条验收入口：见 [`本地部署与验收指引-vision.8.md`](./本地部署与验收指引-vision.8.md)。
 
 **功能验收结论：工程门通过，功能项没有全部通过。** 云电脑真实产物、手机号登录自动化、额度判断/转交/0.53 接管、单页分流、真实人机验证仍按 §7 的未勾项处理，不冒充完成。

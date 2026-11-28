@@ -5,6 +5,7 @@
 
 ## 1. 先看结论
 
+- 已在干净 clone 上按本文命令做完整安装、构建、冒烟验证：`npm ci` + dashboard/desktop 依赖 + `npm run build` + `smoke-vision8.sh` 全过，版本 `0.53.1-vision.8`。
 - 工程门已经用工具跑过：版本、构建、双端类型检查、lint、46 项定向测试、两套黑盒、sidecar 0 token RPC 全过；最后一行 `SMOKE PASS (0.53.1-vision.8)`。
 - 全量白盒已经跑过：3864 项通过、3 项 Java 超时；已定位为 `ClassSourceFinder` 显式传空仓库路径时仍去扫 `~/.m2`/`~/.gradle` 的真实 bug，修完后 `tests/java-source.test.ts` 42/42 通过。
 - 功能验收**没有全部通过**：豆包云电脑真实产物、手机号登录自动化、额度判断/转交/0.53 接管、Kimi/DeepSeek 单页分流、真实人机验证仍缺证据。验收时按第 8 节逐条看，不要把工程门通过当成全部完成。
@@ -49,6 +50,8 @@ node dist/cli/index.js --version
 ```
 
 预期输出版本：`0.53.1-vision.8`。
+
+> 本文已在 `/tmp` 干净 clone 上实际执行过，不是只写命令。
 
 如果 `npm ci` 因 lockfile 或网络失败，退回：
 
