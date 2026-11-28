@@ -336,7 +336,7 @@ LangChain 与 Claude 的公开文章都指出：
 
 - `bash scripts/smoke-vision8.sh`：通过；13 个测试文件 46/46；版本、构建、双端 tsc、lint、sidecar RPC、功能中心 16/16、网页 AI 10/10 全过；最后一行 `SMOKE PASS (0.53.1-vision.8)`。
 - `webai_status`：豆包、Kimi、千问、DeepSeek、元宝 `logged_in`；GLM `logged_out`，按用户要求跳过。
-- 全量白盒：3864 通过、3 个 Java 用例超时；定位为 `ClassSourceFinder` 显式传 `repoPaths: []` 时仍回退去扫 `~/.m2`/`~/.gradle`。修复后 `tests/java-source.test.ts` 42/42 通过。
+- 全量白盒：3874 通过、9 跳过、309 个测试文件全过；Java 3 个超时已修复，定位为 `ClassSourceFinder` 显式传 `repoPaths: []` 时仍回退去扫 `~/.m2`/`~/.gradle`。修复后 `tests/java-source.test.ts` 42/42 通过。
 - 找文件实测：精确 `rg` 64 token；`smart_search` 同词 93 token；宽词 `rg` 1,195 token / 25 行；整读 `src/loop.ts` 10,088 token。结论是“选错工具会更贵”，不是“搜索自动省”。
 - 代码导航 `scripts/e2e-code-query.mts`：`get_symbols` / `find_in_code` 正常返回符号与行号。
 - 干净 clone 部署：`npm ci` + dashboard/desktop 依赖 + `npm run build` + `smoke-vision8.sh` 全过，版本 `0.53.1-vision.8`。

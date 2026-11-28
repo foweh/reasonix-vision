@@ -83,7 +83,7 @@
 |---|---|---|
 | 后端 typecheck | 通过 | `npx tsc --noEmit` 0 错 |
 | 前端 typecheck/build | 通过 | dashboard tsc 0 错；`dashboard/dist/app.js` 含“外包监工” |
-| 单元测试 | 通过 | 定向 13 个测试文件 46/46；全量 3864 通过，Java 3 例超时已修，`java-source` 42/42 |
+| 单元测试 | 通过 | 定向 13 个测试文件 46/46；全量 3874 通过、9 跳过、309 个测试文件全过；`java-source` 42/42 |
 | `smoke-vision8.sh` | 通过 | 输出 `SMOKE PASS (0.53.1-vision.8)` |
 | 功能中心黑盒 | 通过 | 16 按钮 / 15 面板 |
 | 网页 AI + 外包审查黑盒 | 通过 | 10 按钮，含 `delegation_review`；GLM 适配保留但不参与路由 |
