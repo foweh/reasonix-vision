@@ -1,7 +1,7 @@
 # Reasonix 0.53.1-vision.7 验收基准 v15（实施结果）
 
 > 这是本轮的验收总文档。规划先提交 GitHub，再开始改代码：规划提交 `968fc9b`（2026-11-28 07:39:52），第一条代码提交 `f176d8d`（07:49:56）。
-> 个人仓库：`https://github.com/foweh/reasonix-vision`。底座：`desktop-v0.53.0`。不包含 2.x 前端。
+> 个人仓库：`https://github.com/foweh/reasonix-vision`；最终实现提交 `e429435`（2026-11-28 09:04）。底座：`desktop-v0.53.0`。不包含 2.x 前端。
 > 前端说明见 [`reasonix-0.53-前端设计文档-v2.md`](./reasonix-0.53-前端设计文档-v2.md)；逐按钮用例见 [`按钮测试用例-vision.7.md`](./按钮测试用例-vision.7.md)。
 
 ## 0. 一句话结论
