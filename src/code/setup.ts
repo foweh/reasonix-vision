@@ -12,6 +12,7 @@ import {
   readConfig,
   searchEnabled,
 } from "../config.js";
+import { registerFileMapTool } from "../glm/file-map-tool.js";
 import { bootstrapSemanticSearchInCodeMode } from "../index/semantic/tool.js";
 import { ToolRegistry } from "../tools.js";
 import { registerChoiceTool } from "../tools/choice.js";
@@ -66,6 +67,7 @@ export async function buildCodeToolset(opts: CodeToolsetOpts): Promise<CodeTools
   const outlineThresholdBytes = loadFilesystemOutlineThresholdBytes();
   const registerRooted = (root: string): void => {
     registerFilesystemTools(tools, { rootDir: root, outlineThresholdBytes });
+    registerFileMapTool(tools, { rootDir: root });
     const cfg = readConfig();
     registerShellTools(tools, {
       rootDir: root,

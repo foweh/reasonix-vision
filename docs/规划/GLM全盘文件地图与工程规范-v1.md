@@ -1,7 +1,7 @@
 # GLM 全盘文件地图与工程规范 v1
 
 > 版本：规划 v1.0 ｜ 日期：2026-11-28 ｜ 作者：热合曼 + Reasonix
-> 基线：`0.53.1-vision.8` ｜ 目标版本：`0.53.1-vision.9`（规划阶段，尚未发布）
+> 基线：`desktop-v0.53.0` / `0.53.1-vision.8` ｜ 版本：`0.53.1-vision.9`（文件地图 P1 内测，非完整发布）
 > 需求原话：`docs/需求/2026-11-28-GLM文件地图-原话.md`
 > 验收清单：`docs/验收基准/GLM文件地图-验收清单-v1.md`
 > 状态双图：`docs/state/事件图.md`、`docs/state/文件地图.md`
@@ -413,7 +413,7 @@ query: GLM 面板在哪
 - [ ] A6 隐私：密钥/`.env`/`.ssh` 不进 GLM、不进地图摘要、不进 Git。
 - [ ] A7 代码规范：`npm run lint`、`typecheck`、`vitest` 通过；函数/注释/目录抽查合格。
 - [ ] A8 0.53 后端零删除；`git diff --diff-filter=D desktop-v0.53.0..HEAD` 为 0。
-- [ ] A9 版本号 `0.53.1-vision.9`；未完成项不冒充。
+- [x] A9 版本号 `0.53.1-vision.9`；文档已写 P1 内测、未完成项不冒充。
 - [ ] A10 夸克备份/GitHub 推送证据齐全；部署指引可复制执行。
 
 **只要 A1–A10 有任一 `[ ]`，项目不算成功，不得写“完成”。**
@@ -430,6 +430,17 @@ query: GLM 面板在哪
 | P5 | 黑盒 B01–B14 + 真机 24h + 验收证据 + 版本号 | `0.53.1-vision.9` | 1–2 天 |
 
 > P1 开始前先提交本规划；P1 不调 GLM，先把“扫描/增量/查询”做扎实，避免免费额度浪费在调试上。
+
+### 9.1 当前执行状态（2026-11-28）
+
+| 阶段 | 状态 | 证据 |
+|---|---|---|
+| P0 文档/资源 | 完成 | 本文件、原话、验收清单；GitHub `b48dead` |
+| P1 扫描/存储/查询/工具/CLI | 完成核心 | `tests/file-map.test.ts` 14/14；`scripts/file-map-blackbox.sh` 通过 |
+| P2 GLM 摘要 | 基础完成，待真机 | 真实 `glm-4-flash` 1 次调用摘要 2 文件；429/断点待测 |
+| P3 项目导出/UI | 未开始 | `map export`、dashboard 面板无 |
+| P4 后台 24h | 脚本已写，未跑 | `scripts/systemd/*`、`scripts/install-reasonix-mapd.sh` |
+| P5 验收/版本 | P1 版本已标注；全量未确认 | `--version` = `0.53.1-vision.9`；全量重跑中 |
 
 ## 10. 技术决策记录（ADR）
 
@@ -461,17 +472,24 @@ query: GLM 面板在哪
 
 ## 12. 本次已完成 / 未完成（诚实状态）
 
-**已完成（本 commit）**
+**已完成（P1 核心，2026-11-28）**
 
 - 资源盘点：GLM 免费接口、Quark 登录态、GitHub token、nav-keeper 新旧版、code-map-ai、rg/navkeeper 实测。
-- 需求原话、规划、验收清单、状态双图。
-- 版本目标 `0.53.1-vision.9` 写入文档；未改代码、未 bump 版本。
+- 需求原话、规划、验收清单、状态双图，已提交 GitHub（`b48dead`）。
+- P1 代码：`file-map-scanner.ts`、`file-map-store.ts`、`file-map-query.ts`、`file-map-service.ts`、`file-map-tool.ts`、`cli/commands/map.ts`；`file_map` 已挂进 code 模式。
+- 白盒：`tests/file-map.test.ts` 14/14；黑盒：`scripts/file-map-blackbox.sh` 通过；真实 GLM 小样：1 次调用摘要 2 个文件。
+- `npm run lint`、`npm run typecheck`、`npm run build` 通过。
+- 已 bump 到 `0.53.1-vision.9`，`--version` 已核对；文档明确写“P1 内测，非完整 v9 发布”。
 
 **未完成（不得冒充）**
 
-- `WorldMap` 扫描器/存储/查询代码、GLM 摘要器、`file_map` 工具、CLI、daemon、systemd 单元、dashboard 面板、白盒/黑盒测试、24h 真机运行。
-- 现有 `glm_file_map` 仍是旧实现（当前工作区 220 样本），尚未替换。
-- 夸克/GitHub 备份证据、部署指引更新、0.53 全量回归尚未在本轮执行。
+- P2 完整：429 错误码分类、预算 200–300/天、断点续跑的真机验证；目前只有基础批量/预算。
+- P3：项目地图 `map export`、dashboard 面板、更多 UI 按钮。
+- P4：systemd 单元已写但未在本机安装/跑 24h；`--idle` 只在 CLI 做了负载门限。
+- 白盒 W06（改名按 hash 复用）、W12/W13（429/坏 JSON）、W17（空目录/无权限）、W18（Windows 路径）尚未测。
+- 黑盒 B04/B07/B09/B11/B12/B13/B14 尚未跑。
+- 现有 `glm_file_map` 仍是旧实现（当前工作区 220 样本），尚未替换；旧面板仍可用。
+- 夸克/GitHub 备份证据、部署指引更新、0.53 全量回归（本轮全量 vitest 需重跑确认）。
 
 ## 13. 下一步（按顺序）
 

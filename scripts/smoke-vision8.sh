@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 echo "== 1. version =="
 VERSION=$(node -p "require('./package.json').version")
 echo "version: $VERSION"
-test "$VERSION" = "0.53.1-vision.8"
+test "$VERSION" = "0.53.1-vision.9"
 
 echo "== 2. build =="
 npx tsup >/dev/null
@@ -24,9 +24,12 @@ grep -q "GLM 助手" dashboard/dist/app.js
 echo "dashboard: $(du -h dashboard/dist/app.js | cut -f1) app.js"
 
 echo "== 4. unit + mock E2E =="
-npx vitest run tests/webai-router.test.ts tests/webai-human.test.ts tests/webai-sites.test.ts tests/webai-bridge.test.ts tests/glm-cache.test.ts tests/webai-cdp-mock.test.ts tests/auto-effort.test.ts tests/delegation-classify.test.ts tests/delegation-artifacts.test.ts tests/delegation-review.test.ts tests/delegation-service.test.ts tests/delegation-panel.test.tsx tests/delegation-commit.test.ts 2>&1 | tail -8
+npx vitest run tests/webai-router.test.ts tests/webai-human.test.ts tests/webai-sites.test.ts tests/webai-bridge.test.ts tests/glm-cache.test.ts tests/webai-cdp-mock.test.ts tests/auto-effort.test.ts tests/delegation-classify.test.ts tests/delegation-artifacts.test.ts tests/delegation-review.test.ts tests/delegation-service.test.ts tests/delegation-panel.test.tsx tests/delegation-commit.test.ts tests/file-map.test.ts 2>&1 | tail -8
 
-echo "== 5. sidecar 0-token RPC =="
+echo "== 5. file-map blackbox =="
+bash scripts/file-map-blackbox.sh | tail -2
+
+echo "== 6. sidecar 0-token RPC =="
 python3 - <<'PY'
 import json, os, subprocess, tempfile, time, queue, threading
 from pathlib import Path
@@ -54,10 +57,10 @@ for cmd,nonce in [({'cmd':'webai_status'},1),({'cmd':'glm_get'},2),({'cmd':'weba
 p.stdin.close(); p.wait(timeout=8)
 PY
 
-echo "== 6. 功能中心按钮黑盒 =="
+echo "== 7. 功能中心按钮黑盒 =="
 python3 scripts/panel-blackbox.py | tail -3
 
-echo "== 7. 网页 AI / GLM 按钮黑盒 =="
+echo "== 8. 网页 AI / GLM 按钮黑盒 =="
 python3 scripts/webai-blackbox.py | tail -3
 
 echo "SMOKE PASS ($VERSION)"

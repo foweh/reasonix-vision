@@ -15,6 +15,7 @@ export interface GlmUsage {
 const CONFIG_DIR = join(homedir(), ".reasonix");
 const CONFIG_PATH = join(CONFIG_DIR, "glm.json");
 const LEDGER_PATH = join(CONFIG_DIR, "glm-ledger.json");
+const FALLBACK_KEY_PATH = join(homedir(), ".config", "glm", "key");
 
 export function loadGlmConfig(): GlmConfig {
   let file: Partial<GlmConfig> = {};
@@ -23,13 +24,19 @@ export function loadGlmConfig(): GlmConfig {
   } catch {
     /* first run */
   }
+  let fallbackKey = "";
+  try {
+    fallbackKey = readFileSync(FALLBACK_KEY_PATH, "utf8").trim();
+  } catch {
+    /* key file is optional */
+  }
   return {
-    apiKey: process.env.GLM_API_KEY?.trim() || file.apiKey?.trim(),
+    apiKey: process.env.GLM_API_KEY?.trim() || file.apiKey?.trim() || fallbackKey,
     baseUrl:
       process.env.GLM_BASE_URL?.trim() ||
       file.baseUrl?.trim() ||
       "https://open.bigmodel.cn/api/paas/v4",
-    model: process.env.GLM_MODEL?.trim() || file.model?.trim() || "glm-4.5-flash",
+    model: process.env.GLM_MODEL?.trim() || file.model?.trim() || "glm-4-flash",
   };
 }
 export function saveGlmConfig(patch: Partial<GlmConfig>): GlmConfig {
@@ -78,10 +85,13 @@ export class GlmClient {
   get configured(): boolean {
     return Boolean(this.cfg.apiKey);
   }
+  get modelName(): string {
+    return this.cfg.model;
+  }
 
   async chat(
     prompt: string,
-    opts: { system?: string; temperature?: number } = {},
+    opts: { system?: string; temperature?: number; maxTokens?: number } = {},
   ): Promise<string> {
     if (!this.cfg.apiKey)
       throw new Error("GLM key 未配置：在「GLM 助手」面板填写，或设 GLM_API_KEY");
@@ -92,6 +102,7 @@ export class GlmClient {
         { role: "user", content: prompt },
       ],
       temperature: opts.temperature ?? 0.1,
+      max_tokens: opts.maxTokens ?? 400,
       stream: false,
     };
     let lastErr: Error | null = null;

@@ -1,0 +1,11 @@
+[Unit]
+Description=Reasonix local file-map updater (GLM free tier, low priority)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=__REASONIX_MAP_EXEC__
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=1200

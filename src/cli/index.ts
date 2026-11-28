@@ -653,6 +653,26 @@ mcp
   });
 
 program
+  .command("map <action> [query]")
+  .description("local file map: scan/update/find/status (does not inject the map into context)")
+  .option("--root <path>", "root directory to scan (default: cwd; use ~ for home)")
+  .option("--max-glm <n>", "max GLM batches this run", (v) => Number.parseInt(v, 10))
+  .option("--max-files <n>", "max files/dirs to scan", (v) => Number.parseInt(v, 10))
+  .option("--limit <n>", "max query hits (1..8)", (v) => Number.parseInt(v, 10))
+  .option("--global", "query all roots in the map, not only --root")
+  .option("--idle", "skip update when CPU load is above 30% per core")
+  .action(
+    async (
+      action: string,
+      query: string | undefined,
+      opts: { root?: string; maxGlm?: number; limit?: number; global?: boolean; idle?: boolean },
+    ) => {
+      const { mapCommand } = await import("./commands/map.js");
+      process.exitCode = await mapCommand({ action, query, ...opts });
+    },
+  );
+
+program
   .command("version")
   .description(t("cli.version"))
   .action(async () => {
