@@ -11,3 +11,5 @@
 - `doubao-image-live.log`：真实 send 日志，17.3 秒返回 `[图片]` 与图片 URL。
 - `doubao-image-sidecar.log`：sidecar RPC 不传 intent 的真实生图日志，19.0 秒返回 `[图片]`。
 - `token-compare-053.txt`：0.53.0 与 vision.7 同根目录固定开销、按钮、思考档对比；13,629 vs 13,628。
+- `token-live-1128.txt`：真实 DeepSeek key 的 5 个任务 usage 对比；代码任务少 115/96 completion，短聊天持平。
+- `token-live/`：真实 DeepSeek key 的 6 份 transcript（数组去重、deepClone、涨降价题，各版一份），含 usage。

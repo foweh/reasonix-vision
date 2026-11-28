@@ -1,0 +1,36 @@
+0.53.0 vs 0.53.1-vision.7 真实 API token 复核
+日期：2026-11-28
+模型：deepseek-flash
+方法：同一个 key、同一提示、各版单跑一次，读 transcript 里的 usage；prompt 侧都带同根目录记忆栈。
+
+数据：
+1) 只回复 PONG
+0.53 total 2321 / completion 3
+vision.7 total 2321 / completion 3
+结论：持平；模型没有产生 reasoning。
+
+2) TypeScript 数组去重，只输出代码
+0.53 total 2496 / completion 166
+vision.7 total 2381 / completion 51
+结论：少 115 completion；两边代码都正确，vision.7 更严格只输出代码。
+
+3) deepClone 支持 Date/Map/Set/循环引用
+0.53 total 2851 / completion 517
+vision.7 total 2755 / completion 421
+结论：少 96 completion；样例输出都可用。
+
+4) 先涨20%再降20%
+0.53 total 2365 / completion 30
+vision.7 total 2364 / completion 29
+结论：持平，都答“低”。
+
+5) 5台机器5分钟5个零件，100台100个几分钟
+0.53 total 2383 / completion 41
+vision.7 total 2386 / completion 44
+结论：都答“5”，vision.7 多 3 completion。
+
+总账：
+- 固定上下文 code 模式 13,629 -> 13,628（-1）；run 模式 2,318 -> 2,318。
+- 按钮：0.53 走 user_input（一整轮），vision.7 本地 slash 0 模型 token。
+- 代码任务上真实账单确实更低；短聊天在模型不产 reasoning 时不一定更低。
+- 以上是 5 个小样本，不是全量质量评测；不能据此声称“所有代码任务质量不降”。
