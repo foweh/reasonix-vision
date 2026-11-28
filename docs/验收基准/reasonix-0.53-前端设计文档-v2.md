@@ -1,4 +1,4 @@
-# Reasonix 0.53.1-vision.7 前端设计文档 v2
+# Reasonix 0.53.1-vision.8 前端设计文档 v2
 
 > 底座：`esengine/DeepSeek-Reasonix` tag `desktop-v0.53.0`（下称 0.53）。
 > 本文只描述前端。验收总表见 [`reasonix-0.53-验收基准-v15.md`](./reasonix-0.53-验收基准-v15.md)。
@@ -12,7 +12,7 @@
 - 面板总数：**17**（原 15 + 网页 AI + GLM）。
 - 按钮总数：**48**（原 16 + 网页 AI 26 + GLM 6）。
 - 所有按钮只发本地 RPC 或 CDP 浏览器动作，不把按钮文本塞进聊天框，不触发主模型。
-- 版本号显示：`0.53.1-vision.7`。
+- 版本号显示：`0.53.1-vision.8`。
 
 ## 2. 信息架构
 
@@ -139,3 +139,7 @@ sidecar → 前端：
 4. 点“启动桥接”，用 OpenAI 客户端请求 `doubao-web`，确认 `usage` 全 0。
 5. 打开「GLM 助手」，无 key 点“找文档”“文件地图”，确认本地降级；有 key 再测 GLM 候选。
 6. 功能中心 16 按钮跑 `python3 scripts/panel-blackbox.py`；网页 AI/GLM 跑 `python3 scripts/webai-blackbox.py`。
+
+## 网页 AI · 外包监工（vision.8）
+
+在网页 AI 面板底部新增 5 个按钮：交给豆包做、审查产物、退回重做、提交验收、查看产物。状态显示空闲/发送中/等待人工验证/审查中/通过/失败；审查未通过时“提交验收”禁用。简单绿地网页交给豆包，0.53 只做分类、落盘和本地 6 项审查。

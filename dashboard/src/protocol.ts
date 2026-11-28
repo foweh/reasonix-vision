@@ -518,6 +518,9 @@ export type IncomingEvent = { tabId?: string } & (
   | SlashInfoEvent
   | WebAiStateEvent
   | WebAiReplyEvent
+  | DelegationResultEvent
+  | DelegationReviewEvent
+  | DelegationCommitEvent
   | GlmResultEvent
 );
 
@@ -569,6 +572,9 @@ export type OutgoingCommand = { tabId?: string } & (
   | { cmd: "webai_bridge_start" }
   | { cmd: "webai_bridge_stop" }
   | { cmd: "webai_use_model"; site: string }
+  | { cmd: "delegation_delegate"; task: string; feedback?: string; dir?: string }
+  | { cmd: "delegation_review"; dir: string }
+  | { cmd: "delegation_commit"; dir: string }
   | { cmd: "glm_get" }
   | { cmd: "glm_config_save"; apiKey?: string; baseUrl?: string; model?: string }
   | { cmd: "glm_find_docs"; query: string }
@@ -581,5 +587,24 @@ export type WebAiStatus = "logged_out" | "waiting_scan" | "logged_in" | "needs_h
 export type WebAiState = { site: string; status: WebAiStatus; detail: string; updatedAt: string; screenshot?: string; lastReply?: string };
 export type WebAiStateEvent = { type: "$webai_state"; state: WebAiState };
 export type WebAiReplyEvent = { type: "$webai_reply"; site: string; text: string; files: string[]; mode: "chat" | "cloud"; taskKey: string; elapsedMs: number };
+export type DelegationCheck = { name: string; ok: boolean; detail: string };
+export type DelegationReview = { passed: boolean; checks: DelegationCheck[]; failures: string[]; dir: string };
+export type DelegationResult = {
+  mode: "delegate" | "self";
+  task: string;
+  slug: string;
+  worker?: "doubao";
+  dir?: string;
+  files: string[];
+  checks: DelegationCheck[];
+  passed: boolean;
+  elapsedMs: number;
+  text: string;
+  reason?: string;
+  commit?: string;
+};
+export type DelegationResultEvent = { type: "$delegation_result"; result: DelegationResult };
+export type DelegationReviewEvent = { type: "$delegation_review"; dir: string; review: DelegationReview };
+export type DelegationCommitEvent = { type: "$delegation_commit"; dir: string; ok: boolean; commit?: string; reason?: string };
 export type GlmLedger = { date: string; calls: number; promptTokens: number; completionTokens: number; rateLimited: number };
 export type GlmResultEvent = { type: "$glm_result"; kind: "find_docs" | "file_map" | "config" | "cache"; cached: boolean; raw: string; paths?: string[]; files?: number; ledger?: GlmLedger };

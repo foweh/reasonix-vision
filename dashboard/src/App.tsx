@@ -40,6 +40,9 @@ import type {
   SettingsPatch,
   SkillInfo,
   GlmResultEvent,
+  DelegationCommitEvent,
+  DelegationResult,
+  DelegationReview,
   WebAiState,
 } from "./protocol";
 import { readSessionFromUrl, writeSessionToUrl } from "./lib/session-url";
@@ -255,6 +258,9 @@ type State = {
   retryText?: string;
   retryNonce: number;
   webaiStates: Record<string, WebAiState>;
+  delegation: DelegationResult | null;
+  delegationReview: DelegationReview | null;
+  delegationCommit: DelegationCommitEvent | null;
   glmResult: GlmResultEvent | null;
 };
 
@@ -921,6 +927,12 @@ export function applyIncoming(state: State, ev: IncomingEvent): State {
         { kind: "assistant", turn, segments: [{ kind: "text", text: ev.text }], pending: false },
       ] };
     }
+    case "$delegation_result":
+      return { ...state, delegation: ev.result, delegationReview: null, delegationCommit: null };
+    case "$delegation_review":
+      return { ...state, delegationReview: ev.review };
+    case "$delegation_commit":
+      return { ...state, delegationCommit: ev };
     case "$glm_result":
       return { ...state, glmResult: ev };
     case "$error":
@@ -1217,6 +1229,9 @@ function TabRuntime({
     queuedSends: [],
     retryNonce: 0,
     webaiStates: {},
+    delegation: null,
+    delegationReview: null,
+    delegationCommit: null,
     glmResult: null,
   });
   useLang();
@@ -2247,7 +2262,7 @@ function TabRuntime({
             onExport={exportConversation}
           />
         ) : null}
-        {webaiOpen ? <WebAiPanel states={state.webaiStates} onClose={() => setWebaiOpen(false)} onCommand={(cmd) => sendRpc(cmd)} /> : null}
+        {webaiOpen ? <WebAiPanel states={state.webaiStates} delegation={state.delegation} review={state.delegationReview} commit={state.delegationCommit} workspaceDir={state.settings?.workspaceDir} onClose={() => setWebaiOpen(false)} onCommand={(cmd) => sendRpc(cmd)} /> : null}
         {glmOpen ? <GlmPanel result={state.glmResult} onClose={() => setGlmOpen(false)} onCommand={(cmd) => sendRpc(cmd)} /> : null}
 
         {settingsOpen && state.settings ? (

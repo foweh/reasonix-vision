@@ -69,6 +69,8 @@ import {
   pauseGate,
 } from "../../core/pause-gate.js";
 import { autoResolveVerdict } from "../../core/pause-policy.js";
+import { DelegationService } from "../../delegation/service.js";
+import type { DelegationResult, DelegationReview } from "../../delegation/types.js";
 import { augmentProcessPath } from "../../desktop/login-shell-path.js";
 import {
   type MemoryEntryDetail,
@@ -241,6 +243,9 @@ type InMessage = { tabId?: string } & (
   | { cmd: "webai_bridge_start" }
   | { cmd: "webai_bridge_stop" }
   | { cmd: "webai_use_model"; site: string }
+  | { cmd: "delegation_delegate"; task: string; feedback?: string; dir?: string }
+  | { cmd: "delegation_review"; dir: string }
+  | { cmd: "delegation_commit"; dir: string }
   | { cmd: "glm_get" }
   | { cmd: "glm_config_save"; apiKey?: string; baseUrl?: string; model?: string }
   | { cmd: "glm_find_docs"; query: string }
@@ -582,6 +587,22 @@ interface WebAiReplyEvent {
   taskKey: string;
   elapsedMs: number;
 }
+interface DelegationResultEvent {
+  type: "$delegation_result";
+  result: DelegationResult;
+}
+interface DelegationReviewEvent {
+  type: "$delegation_review";
+  dir: string;
+  review: DelegationReview;
+}
+interface DelegationCommitEvent {
+  type: "$delegation_commit";
+  dir: string;
+  ok: boolean;
+  commit?: string;
+  reason?: string;
+}
 interface GlmResultEvent {
   type: "$glm_result";
   kind: "find_docs" | "file_map" | "config" | "cache";
@@ -639,6 +660,9 @@ type EmittableEvent =
   | JobsEvent
   | WebAiStateEvent
   | WebAiReplyEvent
+  | DelegationResultEvent
+  | DelegationReviewEvent
+  | DelegationCommitEvent
   | GlmResultEvent;
 
 const STDOUT_BACKPRESSURE_WAIT = new Int32Array(new SharedArrayBuffer(4));
@@ -2281,8 +2305,10 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
     emit({ type: "$webai_state", state: ev.state });
   });
   const webaiBridge = new WebAiBridge(webai);
+  const delegation = new DelegationService(webai);
   let glmAssistant = new GlmAssistant();
   const webaiBusy = new Set<string>();
+  let delegationBusy = false;
 
   const rl = createInterface({ input: stdin });
   rl.on("line", (line) => {
@@ -2409,6 +2435,53 @@ export async function desktopCommand(opts: DesktopOptions): Promise<void> {
       } catch (err) {
         emit({ type: "$error", message: `webai_use_model: ${(err as Error).message}` });
       }
+      return;
+    }
+    if (msg.cmd === "delegation_delegate") {
+      if (delegationBusy) {
+        emit({ type: "$error", message: "delegation_delegate: 已有外包任务在跑，先等它完成" });
+        return;
+      }
+      delegationBusy = true;
+      void (async () => {
+        try {
+          const result = await delegation.delegate(
+            msg.dir ?? first?.rootDir ?? process.cwd(),
+            msg.task,
+            msg.feedback,
+          );
+          emit({ type: "$delegation_result", result });
+        } catch (err) {
+          emit({ type: "$error", message: `delegation_delegate: ${(err as Error).message}` });
+        } finally {
+          delegationBusy = false;
+        }
+      })();
+      return;
+    }
+    if (msg.cmd === "delegation_review") {
+      void (async () => {
+        try {
+          emit({
+            type: "$delegation_review",
+            dir: msg.dir,
+            review: await delegation.review(msg.dir),
+          });
+        } catch (err) {
+          emit({ type: "$error", message: `delegation_review: ${(err as Error).message}` });
+        }
+      })();
+      return;
+    }
+    if (msg.cmd === "delegation_commit") {
+      void (async () => {
+        try {
+          const r = await delegation.commit(first?.rootDir ?? process.cwd(), msg.dir);
+          emit({ type: "$delegation_commit", dir: msg.dir, ...r });
+        } catch (err) {
+          emit({ type: "$error", message: `delegation_commit: ${(err as Error).message}` });
+        }
+      })();
       return;
     }
     if (msg.cmd === "glm_get") {

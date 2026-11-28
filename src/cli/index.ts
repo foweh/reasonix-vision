@@ -427,6 +427,30 @@ program
   });
 
 program
+  .command("delegation <task>")
+  .description("把简单绿地网页外包给豆包，落盘后本地审查（0 模型 token）")
+  .option("--site <site>", "外包站点（当前只支持 doubao）", "doubao")
+  .option("--dir <path>", "仓库根目录（默认 cwd）")
+  .option("--feedback <text>", "上次审查失败项，用于退回重做")
+  .action(async (task: string, opts: { site: string; dir?: string; feedback?: string }) => {
+    if (opts.site !== "doubao") {
+      process.stderr.write("delegation: 只支持 --site doubao\n");
+      process.exitCode = 2;
+      return;
+    }
+    const [{ WebAiManager }, { DelegationService }] = await Promise.all([
+      import("../webai/session.js"),
+      import("../delegation/service.js"),
+    ]);
+    const manager = new WebAiManager(() => {});
+    const service = new DelegationService(manager);
+    const result = await service.delegate(opts.dir ?? process.cwd(), task, opts.feedback);
+    manager.close();
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    process.exit(result.passed ? 0 : 1);
+  });
+
+program
   .command("stats [transcript]")
   .description(t("cli.stats"))
   .action(async (transcript: string | undefined) => {

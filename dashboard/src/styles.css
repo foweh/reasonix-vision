@@ -7225,6 +7225,18 @@ html[data-web="true"] .win-controls {
 .webai-compose-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .webai-compose textarea { width: 100%; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font: inherit; }
 .webai-compose select, .glm-row input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font: inherit; font-size: 12px; }
+.webai-delegation { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.webai-delegation-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.webai-delegation-head strong { font-size: 14px; }
+.webai-delegation textarea { width: 100%; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font: inherit; }
+.webai-delegation .webai-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.webai-delegation-status { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; }
+.webai-delegation-status .ok { color: var(--ok, #2e9e5b); }
+.webai-delegation-status .bad { color: var(--danger, #c44); }
+.webai-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.webai-checks li[data-ok="true"] span { color: var(--ok, #2e9e5b); }
+.webai-checks li[data-ok="false"] span { color: var(--danger, #c44); }
+.webai-files { margin: 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
 .glm-block { padding: 12px 14px; border-bottom: 1px solid var(--border); }
 .glm-block h3 { margin: 0 0 6px; font-size: 13px; }
 .glm-block p { margin: 0 0 8px; color: var(--text-dim); font-size: 12px; }

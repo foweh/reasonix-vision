@@ -18,7 +18,7 @@
   <strong><a href="https://discord.gg/XF78rEME2D">Discord</a></strong>
 </p>
 
-> **This repository carries `0.53.1-vision.7`**: six web-AI adapters, QR-first login, human-verification pause, humanized CDP clicks, chat/cloud task routing, free GLM doc-finder/file-map, 17 local panels and 0-token RPC on top of `desktop-v0.53.0`. See the acceptance document [`docs/验收基准/reasonix-0.53-验收基准-v15.md`](./docs/验收基准/reasonix-0.53-验收基准-v15.md) (Chinese) for ownership, button tests and real evidence. Frontend design: [`v2`](./docs/验收基准/reasonix-0.53-前端设计文档-v2.md) · Button cases: [`vision.7`](./docs/验收基准/按钮测试用例-vision.7.md) · Raw evidence: [`vision.7`](./docs/验收基准/证据/vision.7-实测输出.txt). No 2.x frontend.
+> **This repository carries `0.53.1-vision.8`**: six web-AI adapters, QR-first login, human-verification pause, humanized CDP clicks, chat/cloud task routing, free GLM doc-finder/file-map, 17 local panels, 0-token RPC and Doubao delegation foreman on top of `desktop-v0.53.0`. See the acceptance document [`docs/验收基准/reasonix-0.53-vision.8-验收清单.md`](./docs/验收基准/reasonix-0.53-vision.8-验收清单.md) (Chinese) for ownership, button tests and real evidence. Frontend design: [`v2`](./docs/验收基准/reasonix-0.53-前端设计文档-v2.md) · Button cases: [`vision.8`](./docs/验收基准/按钮测试用例-vision.8.md) · Raw evidence: [`vision.8`](./docs/验收基准/证据/delegation-live-v8.json). No 2.x frontend.
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reasonix"><img src="https://img.shields.io/npm/v/reasonix.svg?style=flat-square&color=cb3837&labelColor=161b22&logo=npm&logoColor=white" alt="npm version"/></a>

@@ -23,12 +23,18 @@ export interface WebAiState {
   screenshot?: string;
   lastReply?: string;
 }
+export interface WebAiCodeBlock {
+  name?: string;
+  lang?: string;
+  code: string;
+}
 export interface WebAiSendResult {
   site: string;
   mode: WebAiMode;
   taskKey: string;
   text: string;
   files: string[];
+  codeBlocks: WebAiCodeBlock[];
   elapsedMs: number;
 }
 
@@ -315,6 +321,8 @@ export class WebAiManager {
     taskName?: string;
     fresh?: boolean;
     mode?: WebAiMode;
+    /** For code-generation tasks: wait until this many DOM code blocks exist. */
+    expectFiles?: number;
   }): Promise<WebAiSendResult> {
     const { site, page } = await this.page(opts.site);
     const intent = opts.intent ?? inferIntent(opts.prompt);
@@ -370,6 +378,7 @@ export class WebAiManager {
     let last = "";
     let stable = 0;
     let imageLoaded = false;
+    let replies = baseline;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, mode === "cloud" ? 2_500 : 700));
       if (mode === "chat" && intent === "image") {
@@ -406,7 +415,7 @@ export class WebAiManager {
         if (inspected.cloudDone && !inspected.cloudWorking) break;
         continue;
       }
-      const replies = await this.readReplies(site, page);
+      replies = await this.readReplies(site, page);
       const lastBaseline = baseline.texts[baseline.texts.length - 1];
       const start =
         lastBaseline === "[图片]"
@@ -420,6 +429,13 @@ export class WebAiManager {
         ? "[图片]"
         : (freshReplies.filter((t) => t.trim() && t.trim() !== opts.prompt.trim()).slice(-1)[0] ??
           "");
+      const expectedFiles = opts.expectFiles ?? 0;
+      const enoughFiles = expectedFiles <= 0 || replies.codeBlocks.length >= expectedFiles;
+      if (expectedFiles > 1 && !enoughFiles) {
+        last = candidate;
+        stable = 0;
+        continue;
+      }
       if (candidate && candidate === last) stable++;
       else {
         last = candidate;
@@ -452,6 +468,7 @@ export class WebAiManager {
       taskKey: decision.taskKey,
       text: last,
       files,
+      codeBlocks: replies.codeBlocks.slice(baseline.codeBlocks.length),
       elapsedMs: Date.now() - started,
     };
     this.setState(site.id, "logged_in", `收到回复 · ${files.length} 个文件`, { lastReply: last });
@@ -487,11 +504,12 @@ export class WebAiManager {
   private async readReplies(
     site: WebAiSite,
     page: CdpPage,
-  ): Promise<{ texts: string[]; count: number; lastImage: boolean }> {
+  ): Promise<{ texts: string[]; count: number; lastImage: boolean; codeBlocks: WebAiCodeBlock[] }> {
     const res = await page.evaluate<{
       texts: string[];
       count: number;
       lastImage: boolean;
+      codeBlocks: WebAiCodeBlock[];
     }>(String.raw`
       (() => { const selectors = ${JSON.stringify(site.replySelectors)}; const out = []; const seen = new Set();
         const bad = /^(免费|今天\s|昨天\s|推荐问题|复制|重新生成|分享|点赞|踩|更多|收起|展开)$/;
@@ -503,16 +521,27 @@ export class WebAiManager {
           if (lines.every((x) => bad.test(x) || /^今天\s/.test(x))) continue;
           seen.add(t); out.push(t); }
           if (out.length > 0) break; }
+        const codeBlocks = [];
+        let pendingName = null;
+        for (const pre of Array.from(document.querySelectorAll('pre')).filter((e) => e.offsetParent)) {
+          const codeEl = pre.querySelector('code') || pre;
+          const code = (codeEl.textContent || '').replace(/\r\n/g, '\n');
+          if (!code.trim()) continue;
+          const lang = Array.from(pre.classList).find((c) => c.startsWith('language-'))?.slice(9) || '';
+          if (lang === 'plaintext' && /^[\w.-]+\.(html|css|js|mjs|json|md|txt)\s*$/i.test(code.trim())) { pendingName = code.trim(); continue; }
+          codeBlocks.push({ name: pendingName || undefined, lang, code });
+          pendingName = null;
+        }
         const nodes = Array.from(document.querySelectorAll('[data-testid="receive_message"]')).filter((e) => e.offsetParent);
         const last = nodes[nodes.length - 1];
         let lastImage = false;
         if (last) {
           const boxes = Array.from(last.querySelectorAll('[data-testid="message_image_content"], [data-testid*="image_content"]')).filter((e) => e.offsetParent);
           const done = boxes.some((b) => b.getAttribute('data-finished') !== 'false');
-          const imgs = Array.from(last.querySelectorAll('img')).filter((i) => i.offsetParent && /^(https?:|blob:|data:image)/i.test(i.src || ''));
+          const imgs = Array.from(last.querySelectorAll('img')).filter((i) => i.offsetParent && (i.naturalWidth > 200 || i.naturalHeight > 200) && /^(https?:|blob:|data:image)/i.test(i.src || ''));
           if ((boxes.length && done) || imgs.length) { lastImage = true; out.push('[图片]'); }
         }
-        return { texts: out.slice(-80), count: nodes.length, lastImage }; })()
+        return { texts: out.slice(-80), count: nodes.length, lastImage, codeBlocks: codeBlocks.slice(-24) }; })()
     `);
     return res;
   }
@@ -536,6 +565,7 @@ export class WebAiManager {
           if (!out.includes(href)) out.push(href); }
         for (const img of Array.from(root.querySelectorAll('img'))) {
           const src = img.src || ''; if (!src || /svg/i.test(src)) continue;
+          if (!img.closest('[data-testid="message_image_content"]') && img.naturalWidth < 120 && img.naturalHeight < 120) continue;
           if (!/^(https?:|blob:)/i.test(src) && !/\.(png|jpg|jpeg|webp)(\?|$)/i.test(src)) continue;
           if (!out.includes(src)) out.push(src); }
         return out.slice(0, 8); })()

@@ -111,7 +111,7 @@ A 的关键不是“多一个 AI”，而是**把角色拆清楚**：
 5. `README.md` 有运行命令；
 6. 不允许 `http://` 外链脚本、`eval`、密钥字样。
 
-0.53 审查（一次短回合）：
+本地审查（0 模型 token）：
 
 - 只读审查结果和关键文件片段，不整文件读；
 - 判断是否满足用户原话，尤其是“生日”“前端+后端”“能运行”；
@@ -132,7 +132,7 @@ A 的关键不是“多一个 AI”，而是**把角色拆清楚**：
 |---|---|---|
 | 交给豆包做 | `delegation_delegate`：分类→发单→等回复→落盘 | 显示任务目录、文件数、豆包耗时 |
 | 审查产物 | `delegation_review`：跑本地检查 | 显示逐项 PASS/FAIL |
-| 退回重做 | `delegation_retry`：带失败项重发一次 | 显示第二次结果，不覆盖第一次证据 |
+| 退回重做 | `delegation_delegate` + `feedback`：带失败项重发一次 | 显示第二次结果，不覆盖第一次证据 |
 | 提交验收 | `delegation_commit`：仅审查通过可点 | 生成 Git 提交号 |
 | 查看产物 | 打开 `delegations/<slug>` | 文件列表可见 |
 
@@ -228,3 +228,10 @@ node dist/cli/index.js delegation "做个生日快乐的网站，给我代码" -
 ```
 
 预期输出：`delegate`、豆包耗时、产物目录、6 项审查、PASS/FAIL、提交号（仅 PASS 时）。
+
+## 11. 执行结果（0.53.1-vision.8）
+
+- 代码已落地：`src/delegation/`、`src/cli/index.ts`、`src/cli/commands/desktop.ts`、`dashboard/src/ui/webai-panel.tsx`、`dashboard/src/protocol.ts`、`dashboard/src/App.tsx`、`tests/delegation-*`、`scripts/smoke-vision8.sh`。
+- 真实生日网站样本已跑通：4 文件，6 项审查 PASS，耗时 65,842 毫秒，证据见 `docs/验收基准/证据/delegation-live-v8.json` 与 `delegation-live-birthday/`。
+- 版本已升到 `0.53.1-vision.8`；`bash scripts/smoke-vision8.sh` 输出 `SMOKE PASS`。
+- 本轮未完成项（Kimi/DeepSeek 未扫码、千问拒答、真实人机验证未触发、豆包云电脑未取回、失败退回未跑真实第二次）如实写在 `reasonix-0.53-vision.8-验收清单.md` 第 5 节。

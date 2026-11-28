@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { OutgoingCommand, WebAiState } from "../protocol";
+import { useEffect, useState } from "react";
+import type { DelegationCommitEvent, DelegationResult, DelegationReview, OutgoingCommand, WebAiState } from "../protocol";
 import { I } from "../icons";
 
 const SITES = [
@@ -14,11 +14,29 @@ const STATUS_LABEL: Record<string, string> = {
   logged_out: "未登录", waiting_scan: "等待扫码", logged_in: "已登录", needs_human: "待人工验证", busy: "忙", error: "错误",
 };
 
-export function WebAiPanel({ states, onClose, onCommand }: { states: Record<string, WebAiState>; onClose: () => void; onCommand: (cmd: OutgoingCommand) => void }) {
+export function WebAiPanel({ states, delegation, review, commit, workspaceDir, onClose, onCommand }: {
+  states: Record<string, WebAiState>;
+  delegation: DelegationResult | null;
+  review: DelegationReview | null;
+  commit: DelegationCommitEvent | null;
+  workspaceDir?: string;
+  onClose: () => void;
+  onCommand: (cmd: OutgoingCommand) => void;
+}) {
   const [site, setSite] = useState("doubao");
   const [prompt, setPrompt] = useState("");
   const [mode, setMode] = useState<"auto" | "chat" | "cloud">("auto");
+  const [task, setTask] = useState("");
+  const [pending, setPending] = useState<"delegate" | "review" | "commit" | null>(null);
+  const [showFiles, setShowFiles] = useState(false);
   const captcha = SITES.map((s) => states[s.id]).find((s) => s?.status === "needs_human");
+  const checks = review?.checks ?? delegation?.checks ?? [];
+  const passed = review?.passed ?? delegation?.passed ?? false;
+  const dir = delegation?.dir;
+  const effectiveTask = task.trim() || delegation?.task || "";
+  useEffect(() => {
+    if (delegation || review || commit) setPending(null);
+  }, [delegation, review, commit]);
 
   return (
     <div className="settings-mask" onClick={onClose}>
@@ -76,6 +94,40 @@ export function WebAiPanel({ states, onClose, onCommand }: { states: Record<stri
             <button type="button" disabled={!prompt.trim()} onClick={() => { onCommand({ cmd: "webai_send", site, prompt: prompt.trim(), taskName: prompt.trim().slice(0, 30), mode: mode === "auto" ? undefined : mode }); setPrompt(""); }}>发送到网页 AI</button>
             <button type="button" className="ghost" onClick={() => setPrompt("")}>清空</button>
           </div>
+        </section>
+        <section className="webai-delegation" data-delegation={passed ? "pass" : delegation ? "fail" : "idle"}>
+          <div className="webai-delegation-head">
+            <strong>外包监工</strong>
+            <span className="webai-muted">简单绿地网页交给豆包；0.53 只做分类、落盘和审查，不替它重写</span>
+          </div>
+          <textarea value={task} onChange={(e) => setTask(e.target.value)} placeholder="例：做个生日快乐的网站，给我代码。前端 + 后端都要" rows={2} />
+          <div className="webai-actions">
+            <button type="button" disabled={!task.trim() || pending === "delegate"} onClick={() => {
+              setPending("delegate");
+              onCommand({ cmd: "delegation_delegate", task: task.trim(), dir: workspaceDir });
+            }}>交给豆包做</button>
+            <button type="button" className="ghost" disabled={!dir || pending === "review"} onClick={() => {
+              setPending("review");
+              onCommand({ cmd: "delegation_review", dir: dir as string });
+            }}>审查产物</button>
+            <button type="button" className="ghost" disabled={!dir || !effectiveTask || pending === "delegate"} onClick={() => {
+              setPending("delegate");
+              onCommand({ cmd: "delegation_delegate", task: effectiveTask, feedback: (review?.failures ?? [delegation?.reason ?? "审查未通过"]).join("；"), dir: workspaceDir });
+            }}>退回重做</button>
+            <button type="button" className="ghost" disabled={!dir || !passed || pending === "commit"} onClick={() => {
+              setPending("commit");
+              onCommand({ cmd: "delegation_commit", dir: dir as string });
+            }}>提交验收</button>
+            <button type="button" className="ghost" disabled={!dir} onClick={() => setShowFiles((v) => !v)}>查看产物</button>
+          </div>
+          {delegation ? <div className="webai-delegation-status">
+            <span>{delegation.mode === "self" ? "留在 0.53：" : "豆包外包："}{delegation.mode === "self" ? delegation.reason : `${delegation.slug} · ${delegation.files.length} 个文件 · ${Math.round(delegation.elapsedMs / 1000)}s`}</span>
+            <span className={passed ? "ok" : "bad"}>{passed ? "审查通过" : delegation.mode === "self" ? "未外包" : "审查未通过"}</span>
+          </div> : null}
+          {checks.length ? <ul className="webai-checks">{checks.map((c) => <li key={c.name} data-ok={c.ok}><span>{c.ok ? "✓" : "✕"}</span> {c.name}：{c.detail}</li>)}</ul> : null}
+          {showFiles && delegation?.files.length ? <ol className="webai-files">{delegation.files.map((f) => <li key={f}>{f}</li>)}</ol> : null}
+          {commit ? <div className="webai-delegation-status"><span>提交：{commit.ok ? commit.commit : "未提交"}</span><span className={commit.ok ? "ok" : "bad"}>{commit.ok ? "已写入仓库" : commit.reason}</span></div> : null}
+          {review && !review.passed ? <div className="webai-muted">失败项：{review.failures.join("；")}。只退回一次；再失败就交回 0.53 自己修。</div> : null}
         </section>
         <div className="tools-foot">回复只取该轮 assistant 文本与该轮文件链接；不抓整页、不抓历史。</div>
       </div>

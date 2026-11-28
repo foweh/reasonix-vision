@@ -1,0 +1,59 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    min-height: 100vh;
+    background-color: #fff0f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: sans-serif;
+}
+.container {
+    width: 100%;
+    padding: 20px;
+}
+.card {
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 48px 32px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(255, 160, 180, 0.25);
+    max-width: 420px;
+    margin: 0 auto;
+}
+.title {
+    font-size: 36px;
+    color: #e85d75;
+    margin-bottom: 16px;
+}
+.text {
+    font-size: 18px;
+    color: #666666;
+    margin-bottom: 32px;
+}
+.candles {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 32px;
+    font-size: 40px;
+}
+#blowBtn {
+    padding: 12px 28px;
+    border: none;
+    background-color: #ff8da1;
+    color: white;
+    font-size: 16px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+#blowBtn:hover {
+    background-color: #e85d75;
+}
+#blowBtn:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}

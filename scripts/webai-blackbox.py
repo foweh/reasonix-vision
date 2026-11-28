@@ -25,6 +25,13 @@ def main() -> int:
     home = tempfile.mkdtemp(prefix="rx-webai-blackbox-")
     cfg = Path(home) / ".reasonix"; cfg.mkdir(parents=True)
     (cfg / "config.json").write_text('{"apiKey":"sk-blackbox-not-real"}')
+    fixture = Path(tempfile.mkdtemp(prefix="rx-delegation-fixture-"))
+    (fixture / "index.html").write_text('<!doctype html><html><head><title>t</title><link rel="stylesheet" href="styles.css"></head><body>x<script src="app.js"></script></body></html>')
+    (fixture / "styles.css").write_text("body{}")
+    (fixture / "app.js").write_text("console.log('ok')")
+    (fixture / "server.js").write_text("const http=require('http');http.createServer((q,s)=>{if(q.url==='/health'){s.end('ok');return}s.end('ok')}).listen(process.env.PORT||3000)")
+    (fixture / "README.md").write_text("运行：node server.js")
+    CASES.append(("delegation", "review", {"cmd": "delegation_review", "dir": str(fixture)}, "$delegation_review", None))
     proc = subprocess.Popen(["node", str(CLI), "desktop", "--dir", str(ROOT)], stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
         env={**os.environ, "HOME": home})

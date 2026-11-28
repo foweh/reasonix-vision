@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生日快乐</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1 class="title">生日快乐 🎂</h1>
+            <p class="text">愿平安喜乐，万事顺意，岁岁无忧</p>
+            <div class="candles">
+                <span class="candle">🕯️</span>
+                <span class="candle">🕯️</span>
+                <span class="candle">🕯️</span>
+            </div>
+            <button id="blowBtn">吹灭蜡烛</button>
+        </div>
+    </div>
+    <script>
+        const btn = document.getElementById('blowBtn');
+        const candles = document.querySelectorAll('.candle');
+        btn.addEventListener('click', () => {
+            candles.forEach(c => c.textContent = '💨');
+            btn.textContent = '蜡烛熄灭啦';
+            btn.disabled = true;
+        });
+    </script>
+</body>
+</html>
