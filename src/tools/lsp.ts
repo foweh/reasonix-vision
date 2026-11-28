@@ -1,7 +1,8 @@
 /** `code_nav` — LSP-backed definition / references / hover, bounded so it costs less than reading files. */
 
 import { existsSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { clientFor, resolveServer } from "../lsp/client.js";
 import type { ToolRegistry } from "../tools.js";
 
@@ -76,8 +77,10 @@ export function registerLspTools(registry: ToolRegistry, opts: LspToolOpts): voi
 }
 
 function rel(rootDir: string, abs: string): string {
-  const path = relative(rootDir, abs);
-  return path.startsWith("..") ? abs : path;
+  const relPath = relative(rootDir, abs);
+  const out = relPath.startsWith("..") || isAbsolute(relPath) ? abs : relPath;
+  // 输出统一用 `/`，Windows 的 `\` 在多平台上难以比较和展示。
+  return sep === "/" ? out : out.split(sep).join("/");
 }
 
 function renderLocations(
@@ -95,7 +98,13 @@ function renderLocations(
       truncated = true;
       break;
     }
-    const abs = decodeURIComponent(loc.uri.replace(/^file:\/\//, ""));
+    let abs: string;
+    try {
+      abs = fileURLToPath(loc.uri);
+    } catch {
+      // 非标准 URI 才退回手工剥离，避免 `file:///C:/…` 在 Windows 下拼出畸形路径。
+      abs = decodeURIComponent(loc.uri.replace(/^file:\/\//, ""));
+    }
     const path = rel(rootDir, abs);
     const hit = `${loc.range.start.line + 1}:${loc.range.start.character + 1}`;
     const list = byFile.get(path) ?? [];

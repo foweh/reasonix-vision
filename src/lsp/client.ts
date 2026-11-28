@@ -51,8 +51,9 @@ const EXT_MAP: Record<string, { command: string; args: string[]; languageId: str
 };
 
 function onPath(command: string): boolean {
-  if (command.includes("/")) return existsSync(command);
-  return spawnSync("which", [command], { stdio: "ignore" }).status === 0;
+  if (command.includes("/") || command.includes("\\")) return existsSync(command);
+  const probe = process.platform === "win32" ? "where" : "which";
+  return spawnSync(probe, [command], { stdio: "ignore" }).status === 0;
 }
 
 /** Env override (`REASONIX_LSP_SERVER="cmd arg…"`) is what tests and odd toolchains use. */
@@ -256,15 +257,44 @@ export class LspClient {
     this.openDoc(filePath);
   }
 
-  dispose(): void {
-    try {
-      this.notify("shutdown", {});
-      this.write({ method: "exit" });
-      this.child?.kill();
-    } catch {
-      /* best effort */
-    }
+  async dispose(): Promise<void> {
+    const child = this.child;
     this.child = null;
+    if (!child) return;
+    try {
+      const shutdown = JSON.stringify({ jsonrpc: "2.0", method: "shutdown", params: {} });
+      child.stdin.write(`Content-Length: ${Buffer.byteLength(shutdown)}\r\n\r\n${shutdown}`);
+      const exit = JSON.stringify({ jsonrpc: "2.0", method: "exit" });
+      child.stdin.write(`Content-Length: ${Buffer.byteLength(exit)}\r\n\r\n${exit}`);
+    } catch {
+      /* stdin already closed */
+    }
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    // Windows 上进程退出后仍会短暂占用 cwd/临时文件；等它真正退出再返回。
+    const exited = new Promise<void>((resolveExit) => {
+      const timer = setTimeout(resolveExit, 3_000);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolveExit();
+      });
+      child.once("error", () => {
+        clearTimeout(timer);
+        resolveExit();
+      });
+    });
+    try {
+      child.kill();
+    } catch {
+      /* already gone */
+    }
+    await exited;
+    if (child.exitCode === null && child.signalCode === null) {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        /* best effort */
+      }
+    }
   }
 }
 
@@ -305,7 +335,8 @@ export function clientFor(rootDir: string, spec: LspServerSpec): LspClient {
   return client;
 }
 
-export function disposeAllLspClients(): void {
-  for (const [, client] of cache) client.dispose();
+export async function disposeAllLspClients(): Promise<void> {
+  const clients = [...cache.values()];
   cache.clear();
+  await Promise.all(clients.map((client) => client.dispose()));
 }

@@ -1,6 +1,7 @@
 /** Local acceptance checks for a delegated site. No model call, no external network. */
 
 import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listFiles } from "./artifacts.js";
@@ -63,6 +64,35 @@ function jsCheck(dir: string, files: string[]): DelegationCheck {
   return { name: "js", ok: true, detail: `${scripts.length} 个脚本 node --check 通过` };
 }
 
+/** Kill a child and wait for it to actually exit — Windows keeps files locked until then. */
+async function stopProcess(proc: ChildProcess): Promise<void> {
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
+  await new Promise<void>((resolveExit) => {
+    const timer = setTimeout(() => {
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        /* already gone */
+      }
+      resolveExit();
+    }, 3_000);
+    proc.once("exit", () => {
+      clearTimeout(timer);
+      resolveExit();
+    });
+    proc.once("error", () => {
+      clearTimeout(timer);
+      resolveExit();
+    });
+    try {
+      proc.kill("SIGTERM");
+    } catch {
+      clearTimeout(timer);
+      resolveExit();
+    }
+  });
+}
+
 async function serverCheck(dir: string, files: string[]): Promise<DelegationCheck> {
   const server = files.find((f) => f === "server.js" || f.endsWith("/server.js"));
   if (!server) return { name: "server", ok: false, detail: "没有 server.js（无法验收后端）" };
@@ -92,7 +122,7 @@ async function serverCheck(dir: string, files: string[]): Promise<DelegationChec
     }
     return { name: "server", ok: false, detail: `10 秒内没有 200：${last.slice(0, 100)}` };
   } finally {
-    proc.kill("SIGTERM");
+    await stopProcess(proc);
   }
 }
 

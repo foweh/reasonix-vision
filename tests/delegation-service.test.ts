@@ -48,7 +48,7 @@ describe("delegation service", () => {
       expect((calls[0] as { mode: string }).mode).toBe("cloud");
       expect((calls[0] as { intent: string }).intent).toBe("task");
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
     }
   }, 20_000);
 
@@ -65,7 +65,7 @@ describe("delegation service", () => {
       expect(r.mode).toBe("self");
       expect(r.reason).toContain("0.53");
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
     }
   });
 });

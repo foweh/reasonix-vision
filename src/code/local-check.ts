@@ -65,7 +65,12 @@ export function runCheckStep(
   return new Promise((resolvePromise) => {
     let output = "";
     let finished = false;
-    const child = spawn(step.command, step.args, { cwd: root, env: process.env });
+    // Windows 下 package manager 是 npm.cmd，直接 spawn 会 ENOENT；交给 shell 解析。
+    const child = spawn(step.command, step.args, {
+      cwd: root,
+      env: process.env,
+      shell: process.platform === "win32",
+    });
     const done = (ok: boolean, code: number | null, note = ""): void => {
       if (finished) return;
       finished = true;

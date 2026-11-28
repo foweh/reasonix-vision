@@ -43,7 +43,7 @@ describe("delegation review", () => {
       expect(r.failures).toEqual([]);
       expect(r.passed).toBe(true);
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
     }
   }, 20_000);
 
@@ -58,7 +58,7 @@ describe("delegation review", () => {
       expect(r.passed).toBe(false);
       expect(r.failures.join(" ")).toContain("外链");
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
     }
   }, 20_000);
 
@@ -69,7 +69,7 @@ describe("delegation review", () => {
       const r = await reviewDelegation(dir);
       expect(r.failures.join(" ")).toContain("server.js");
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
     }
   }, 20_000);
 });

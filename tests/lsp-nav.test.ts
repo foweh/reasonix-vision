@@ -62,12 +62,13 @@ describe("code_nav tool", () => {
     registerLspTools(registry, { rootDir: tmp });
   });
 
-  afterEach(() => {
-    disposeAllLspClients();
+  afterEach(async () => {
+    await disposeAllLspClients();
     if (saved === undefined) Reflect.deleteProperty(process.env, "REASONIX_LSP_SERVER");
     else process.env.REASONIX_LSP_SERVER = saved;
     Reflect.deleteProperty(process.env, "REASONIX_LSP_LANG");
-    rmSync(tmp, { recursive: true, force: true });
+    // Windows 会短暂锁定刚退出的子进程目录，重试几轮再放弃。
+    rmSync(tmp, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 });
   });
 
   it("resolves a definition as 1-based path:line:col", async () => {
