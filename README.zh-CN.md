@@ -18,7 +18,7 @@
   <strong><a href="https://discord.gg/XF78rEME2D">Discord</a></strong>
 </p>
 
-> **本仓库为 `0.53.1-vision.7` 分支**：在 `desktop-v0.53.0` 上追加 6 个网页 AI 适配、扫码登录、人机验证暂停、拟人 CDP 点击、任务路由（对话/云电脑）、GLM 免费找文档/文件地图、17 个本地功能面板与 0 token RPC。功能归属、按钮测试和实测证据见 [`docs/验收基准/reasonix-0.53-验收基准-v15.md`](./docs/验收基准/reasonix-0.53-验收基准-v15.md)。金额只显示人民币；不包含 2.x 前端。
+> **本仓库为 `0.53.1-vision.7` 分支**：在 `desktop-v0.53.0` 上追加 6 个网页 AI 适配、扫码登录、人机验证暂停、拟人 CDP 点击、任务路由（对话/云电脑）、GLM 免费找文档/文件地图、17 个本地功能面板与 0 token RPC。功能归属、按钮测试和实测证据见 [`docs/验收基准/reasonix-0.53-验收基准-v15.md`](./docs/验收基准/reasonix-0.53-验收基准-v15.md)。金额只显示人民币；不包含 2.x 前端。前端设计见 [`v2`](./docs/验收基准/reasonix-0.53-前端设计文档-v2.md)，按钮用例见 [`vision.7`](./docs/验收基准/按钮测试用例-vision.7.md)，原始证据见 [`vision.7`](./docs/验收基准/证据/vision.7-实测输出.txt)。
 
 <p align="center">
   <a href="https://www.npmjs.com/package/reasonix"><img src="https://img.shields.io/npm/v/reasonix.svg?style=flat-square&color=cb3837&labelColor=161b22&logo=npm&logoColor=white" alt="npm version"/></a>
