@@ -51,8 +51,9 @@ export class ClassSourceFinder {
 
   constructor(options: ClassSourceFinderOptions) {
     this.projectRoot = path.resolve(options.projectRoot);
+    // 显式传 [] 表示“不扫 jar 仓库”；只有完全没传时才自动探测 ~/.m2 / ~/.gradle。
     this.repoPaths =
-      options.repoPaths && options.repoPaths.length > 0
+      options.repoPaths !== undefined
         ? options.repoPaths.map((p) => path.resolve(p))
         : ClassSourceFinder.defaultRepoPaths();
     this.javapCommand = options.javapCommand ?? "javap";
