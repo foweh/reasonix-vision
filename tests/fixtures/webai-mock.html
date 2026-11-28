@@ -6,8 +6,13 @@
 const q = new URLSearchParams(location.search);
 if (q.get('state') === 'qr') document.getElementById('login').style.display = 'block';
 if (q.get('state') === 'captcha') document.getElementById('captcha').style.display = 'block';
+if (q.get('state') === 'image_ready') { const ai=document.createElement('div'); ai.setAttribute('data-testid','receive_message'); ai.innerHTML='<div data-testid="message_image_content" data-finished="true"><img src="https://example.test/red.png" width="320" height="320"></div>'; document.getElementById('messages').appendChild(ai); }
 document.getElementById('captcha-done').addEventListener('click', (e) => { window.__captchaTrusted = e.isTrusted; document.getElementById('captcha').style.display = 'none'; });
 document.getElementById('send').addEventListener('click', (e) => { window.__sendTrusted = e.isTrusted; const text = document.getElementById('input').innerText.trim(); if (!text) return;
   const user = document.createElement('div'); user.className='message user'; user.innerText=text; document.getElementById('messages').appendChild(user); document.getElementById('input').innerText='';
-  setTimeout(() => { const ai=document.createElement('div'); ai.className='message assistant'; ai.innerText='MOCK REPLY: '+text; document.getElementById('messages').appendChild(ai); },300); });
+  const image = q.get('state') === 'image';
+  setTimeout(() => { const ai=document.createElement('div'); ai.className = image ? '' : 'message assistant'; ai.setAttribute('data-testid','receive_message');
+    if (image) { ai.innerHTML='<div data-testid="message_image_content" data-finished="true"><img src="https://example.test/red.png" width="320" height="320"></div>'; }
+    else { ai.innerText='MOCK REPLY: '+text; }
+    document.getElementById('messages').appendChild(ai); }, image ? 800 : 300); });
 </script></body></html>

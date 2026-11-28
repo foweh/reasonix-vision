@@ -22,6 +22,37 @@ describe.skipIf(!hasChrome)("webai CDP mock E2E", () => {
     expect(await page.evaluate<boolean>("window.__sendTrusted === true")).toBe(true);
     chrome.close();
   });
+  it("生图消息识别为 [图片] 并抽出图片地址", async () => {
+    const manager = new WebAiManager(() => undefined, 9222);
+    const site: WebAiSite = {
+      id: "fixture-image",
+      label: "FixtureImage",
+      hosts: [],
+      loginUrl: `${fixture}?state=image_ready`,
+      homeUrl: `${fixture}?state=image_ready`,
+      inputSelectors: ["#input"],
+      sendSelectors: ["#send"],
+      replySelectors: ['[data-testid="receive_message"]', ".message"],
+      qrSelectors: ["#qr"],
+      newChatSelectors: [],
+      newChatLabels: [],
+      cloudEntryLabels: [],
+      captchaHints: ["请完成验证"],
+    };
+    const chrome = new ChromeSession(9222);
+    const page = await chrome.newPage(`${fixture}?state=image_ready`);
+    const readReplies = (
+      manager as unknown as {
+        readReplies: (s: WebAiSite, p: unknown) => Promise<{ texts: string[] }>;
+      }
+    ).readReplies.bind(manager);
+    const readFiles = (
+      manager as unknown as { readFiles: (p: unknown, s: WebAiSite) => Promise<string[]> }
+    ).readFiles.bind(manager);
+    expect((await readReplies(site, page)).texts).toContain("[图片]");
+    expect((await readFiles(page, site)).some((u) => u.includes("red.png"))).toBe(true);
+    chrome.close();
+  });
   it("验证码截图与二维码状态", async () => {
     const manager = new WebAiManager(() => undefined, 9222);
     const site: WebAiSite = {

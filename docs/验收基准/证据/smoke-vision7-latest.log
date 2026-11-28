@@ -1,0 +1,29 @@
+== 1. version ==
+version: 0.53.1-vision.7
+== 2. build ==
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/lib/tauri-bridge.ts is dynamically imported by /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx but also statically imported by /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/App.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/Markdown.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/Markdown.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/ui/about.tsx, /home/user/Doubao/chats/38456634678376194/reasonix-vision7/dashboard/src/ui/composer.tsx, dynamic import will not move module into another chunk.
+
+== 3. dashboard assets ==
+dashboard: 312K app.js
+== 4. unit + mock E2E ==
+
+ Test Files  7 passed (7)
+      Tests  24 passed (24)
+   Start at  09:29:02
+   Duration  23.12s (transform 1.13s, setup 12.06s, collect 1.44s, tests 15.23s, environment 1ms, prepare 31.34s)
+
+== 5. sidecar 0-token RPC ==
+webai_status OK: browser=ready · doubao:logged_in  kimi:logged_out  qwen:logged_in  deepseek:waiting_scan  glm:logged_in  yuanbao:logged_
+glm_get OK: 未配置 GLM key
+webai_bridge_start OK: 桥接已启动：http://127.0.0.1:9417/v1
+== 6. 功能中心按钮黑盒 ==
+PASS session-io   session-export   empty session — nothing to export
+
+ALL PASS: 16 buttons, 15 panels
+== 7. 网页 AI / GLM 按钮黑盒 ==
+PASS glm    cache-clear   GLM 缓存已清空
+PASS glm    save-config   GLM 配置已保存（独立账本，不进主账）
+ALL PASS: 9 webai/GLM buttons
+SMOKE PASS (0.53.1-vision.7)
+EXIT:0

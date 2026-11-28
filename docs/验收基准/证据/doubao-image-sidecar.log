@@ -1,0 +1,15 @@
+EVENT $ctx_breakdown 
+EVENT $webai_state 发送中 · 对话
+EVENT $webai_state 已登录，可发送
+EVENT $webai_state 收到回复 · 1 个文件
+REPLY {
+  "type": "$webai_reply",
+  "site": "doubao",
+  "text": "[图片]",
+  "files": [
+    "https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc_gen_image/2afa4ab0635143e59d316277f803e1d9.jpeg~tplv-a9rns2rl98-cgen_wm0.png?lk3s=8e244e95&rcl=20261128092706EA7C767E9ADFBE2877BE&rrcfp=d623987c&x-expires=2112053227&x-signature=XpPn9LzI9LXsVHFUHiJqBE7mrhc%3D"
+  ],
+  "mode": "chat",
+  "taskKey": "doubao:chat:image",
+  "elapsedMs": 19048
+}

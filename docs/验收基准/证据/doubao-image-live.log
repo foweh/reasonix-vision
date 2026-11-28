@@ -1,0 +1,14 @@
+STATE {"type":"state","state":{"site":"doubao","status":"busy","detail":"发送中 · 对话","updatedAt":"2026-11-28T01:23:18.626Z"}}
+STATE {"type":"state","state":{"site":"doubao","status":"logged_in","detail":"已登录，可发送","updatedAt":"2026-11-28T01:23:18.935Z"}}
+STATE {"type":"state","state":{"site":"doubao","status":"logged_in","detail":"收到回复 · 1 个文件","updatedAt":"2026-11-28T01:23:35.924Z","lastReply":"[图片]"}}
+RESULT {
+  "site": "doubao",
+  "mode": "chat",
+  "taskKey": "doubao:chat:image",
+  "text": "[图片]",
+  "files": [
+    "https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc_gen_image/d683600e452144cf9b130053a2d864ea.jpeg~tplv-a9rns2rl98-cgen_wm0.png?lk3s=8e244e95&rcl=20261128092331C75D1E79AE34E6C971A8&rrcfp=d623987c&x-expires=2112053012&x-signature=VXSDKu7B3MC2n9nHScJOYy31Tsg%3D"
+  ],
+  "elapsedMs": 17297
+}
+EXIT:0

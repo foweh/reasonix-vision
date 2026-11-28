@@ -29,10 +29,20 @@ reasonix={site:"doubao",mode:"chat",files:[],taskKey:"doubao:chat:other",elapsed
 9.5 秒后页面状态：正在工作中
 未取回最终结果：等待期间 Chrome 被环境重启，任务页丢失；不冒充完成
 
-== 5. 豆包生图 ==
-请求：请生成一张纯红色圆形的图片，只回复图片，不要文字
-结果：账号提示“额度紧张，晚点我要休息一下了。开通豆包订阅，持续为你服务”
-未生成图片；已加“额度不足/限流”可读错误与“免费/今天”元数据过滤
+== 5. 豆包生图（已复测通过） ==
+用户指正：豆包生图没有额度限制，出图需要时间。复查确认此前是误判。
+真实记录：
+- 09:15 发送“请生成一张纯蓝色圆形的图片，只回复图片，不要文字”，页面生成两张蓝色圆图，data-finished=true。
+- 09:23 用修复后的 send 发送“请生成一张纯绿色圆形的图片，只回复图片，不要文字”。
+- 17.3 秒返回：text="[图片]"，files 含真实图片 URL，页面状态“收到回复 · 1 个文件”。
+- 图片已下载：docs/验收基准/证据/doubao-image-green.png（1,960,911 字节，纯绿圆）。
+- 页面截图：docs/验收基准/证据/doubao-image-page.png（红色圆形旧图，证明页面真实渲染）。
+修复点：
+1. 不再拿整页正文匹配“额度”，只查可见 toast，避免历史提示误判。
+2. 识别 `message_image_content[data-finished=true]`，不是只看文字。
+3. 生图等待上限 600 秒；轮询时 bringToFront + scrollIntoView，触发懒加载真实图片。
+4. readReplies 返回接收消息总数和 lastImage，按新增消息数判断新图，不再依赖重复的 [图片] 文本。
+5. 09:27 sidecar RPC 不传 intent：19.0 秒返回 [图片]，证明前端发送按钮的后端推断链路也通。日志：doubao-image-sidecar.log。
 
 == 6. 拟人点击日志 ==
 文件：~/.reasonix/webai-clicks.log
@@ -48,7 +58,7 @@ reasonix={site:"doubao",mode:"chat",files:[],taskKey:"doubao:chat:other",elapsed
 
 == 8. 冒烟（最近一次） ==
 version: 0.53.1-vision.7
-7 个新测试文件：23/23 通过
+7 个新测试文件：24/24 通过
 webai_status: browser=ready · doubao:logged_in kimi:waiting_scan qwen:logged_in deepseek:waiting_scan glm:logged_in yuanbao:logged_in
 glm_get: 未配置 GLM key
 webai_bridge_start: http://127.0.0.1:9417/v1

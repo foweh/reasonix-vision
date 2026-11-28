@@ -99,11 +99,16 @@ export class CdpPage {
   }
 
   async evaluate<T>(expression: string): Promise<T> {
-    const res = await this.send<{ result?: { value?: T }; exceptionDetails?: { text?: string } }>(
-      "Runtime.evaluate",
-      { expression, awaitPromise: true, returnByValue: true },
-    );
-    if (res.exceptionDetails) throw new Error(res.exceptionDetails.text ?? "page evaluate failed");
+    const res = await this.send<{
+      result?: { value?: T };
+      exceptionDetails?: { text?: string; exception?: { description?: string } };
+    }>("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (res.exceptionDetails)
+      throw new Error(
+        res.exceptionDetails.exception?.description ??
+          res.exceptionDetails.text ??
+          "page evaluate failed",
+      );
     return res.result?.value as T;
   }
 

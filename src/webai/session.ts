@@ -1,5 +1,11 @@
 import { type CdpPage, ChromeSession } from "./cdp.js";
-import { type WebAiIntent, type WebAiMode, routeTask, shouldReuseTask } from "./router.js";
+import {
+  type WebAiIntent,
+  type WebAiMode,
+  inferIntent,
+  routeTask,
+  shouldReuseTask,
+} from "./router.js";
 import { type WebAiSite, getSite } from "./sites.js";
 
 export type WebAiStatus =
@@ -311,7 +317,7 @@ export class WebAiManager {
     mode?: WebAiMode;
   }): Promise<WebAiSendResult> {
     const { site, page } = await this.page(opts.site);
-    const intent = opts.intent ?? "other";
+    const intent = opts.intent ?? inferIntent(opts.prompt);
     const decision = routeTask(site.id, intent, opts.taskName ?? opts.prompt.slice(0, 30));
     const mode = opts.mode ?? decision.mode;
     const knownTaskUrl = mode === "cloud" ? this.taskUrls.get(decision.taskKey) : undefined;
@@ -323,6 +329,7 @@ export class WebAiManager {
       `发送中 · ${mode === "cloud" ? "云电脑" : "对话"}${fresh ? " · 新会话" : ""}`,
     );
 
+    await page.bringToFront();
     await this.inspect(site, page);
     if (this.state(site.id).status === "needs_human")
       await this.waitForHuman(site.id, this.state(site.id).screenshot ?? "");
@@ -358,12 +365,22 @@ export class WebAiManager {
     if (!(await this.clickSend(site, page)))
       await page.pressEnter(200 + Math.round(Math.random() * 600));
 
-    const timeoutMs = mode === "cloud" ? 900_000 : 180_000;
+    const timeoutMs = mode === "cloud" ? 900_000 : intent === "image" ? 600_000 : 180_000;
     const deadline = Date.now() + timeoutMs;
     let last = "";
     let stable = 0;
+    let imageLoaded = false;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, mode === "cloud" ? 2_500 : 700));
+      if (mode === "chat" && intent === "image") {
+        await page.bringToFront();
+        await page
+          .evaluate<string>(
+            `(() => { const b = [...document.querySelectorAll('[data-testid="message_image_content"]')].filter((e) => e.offsetParent).pop(); if (b) { b.scrollIntoView({ block: "center" }); return b.getAttribute("data-finished") || ""; } return ""; })()`,
+          )
+          .catch(() => undefined);
+        await new Promise((r) => setTimeout(r, 900));
+      }
       const inspected = await page.evaluate<{
         captcha: boolean;
         cloudDone: boolean;
@@ -379,10 +396,10 @@ export class WebAiManager {
         await this.waitForHuman(site.id, shot);
         continue;
       }
-      const bodyNow = await page.evaluate<string>(
-        "(document.body?.innerText || '').slice(0, 4000)",
+      const alertNow = await page.evaluate<string>(
+        String.raw`(() => { const nodes = [...document.querySelectorAll('[role="alert"], [class*="toast"], [class*="Toast"], [class*="notification"], [class*="tip"]')].filter((e) => e.offsetParent); return nodes.map((e) => e.innerText || "").join("\n").slice(-1200); })()`,
       );
-      if (/额度紧张|额度不足|开通豆包订阅|请求过于频繁|触发限流/.test(bodyNow)) {
+      if (/额度紧张|额度不足|开通豆包订阅|请求过于频繁|触发限流/.test(alertNow)) {
         throw new Error(`${site.label} 额度不足/触发限流，未生成回复；请稍后再试`);
       }
       if (mode === "cloud") {
@@ -391,16 +408,26 @@ export class WebAiManager {
       }
       const replies = await this.readReplies(site, page);
       const lastBaseline = baseline.texts[baseline.texts.length - 1];
-      const start = lastBaseline ? replies.texts.lastIndexOf(lastBaseline) + 1 : 0;
+      const start =
+        lastBaseline === "[图片]"
+          ? baseline.texts.length
+          : lastBaseline
+            ? replies.texts.lastIndexOf(lastBaseline) + 1
+            : 0;
       const freshReplies = replies.texts.slice(start);
-      const candidate =
-        freshReplies.filter((t) => t.trim() && t.trim() !== opts.prompt.trim()).slice(-1)[0] ?? "";
+      const imageReply = replies.lastImage && replies.count > baseline.count;
+      const candidate = imageReply
+        ? "[图片]"
+        : (freshReplies.filter((t) => t.trim() && t.trim() !== opts.prompt.trim()).slice(-1)[0] ??
+          "");
       if (candidate && candidate === last) stable++;
       else {
         last = candidate;
         stable = 0;
       }
+      if (candidate === "[图片]" && imageLoaded) stable = 2;
       if (last && stable >= 2) break;
+      imageLoaded = candidate === "[图片]";
     }
     if (mode === "cloud") {
       const body = await page.evaluate<string>("(document.body?.innerText || '').slice(0, 4000)");
@@ -410,6 +437,7 @@ export class WebAiManager {
       last = body.trim().slice(-800);
     }
     if (!last) throw new Error(`${site.label} 等待回复超时（${Math.round(timeoutMs / 1000)}s）`);
+    if (last === "[图片]") await new Promise((r) => setTimeout(r, 1200));
     const files = await this.readFiles(page, site);
     if (mode === "cloud") {
       try {
@@ -459,8 +487,12 @@ export class WebAiManager {
   private async readReplies(
     site: WebAiSite,
     page: CdpPage,
-  ): Promise<{ texts: string[]; count: number }> {
-    const texts = await page.evaluate<string[]>(`
+  ): Promise<{ texts: string[]; count: number; lastImage: boolean }> {
+    const res = await page.evaluate<{
+      texts: string[];
+      count: number;
+      lastImage: boolean;
+    }>(String.raw`
       (() => { const selectors = ${JSON.stringify(site.replySelectors)}; const out = []; const seen = new Set();
         const bad = /^(免费|今天\s|昨天\s|推荐问题|复制|重新生成|分享|点赞|踩|更多|收起|展开)$/;
         for (const s of selectors) { for (const el of Array.from(document.querySelectorAll(s))) {
@@ -471,27 +503,32 @@ export class WebAiManager {
           if (lines.every((x) => bad.test(x) || /^今天\s/.test(x))) continue;
           seen.add(t); out.push(t); }
           if (out.length > 0) break; }
-        if (out.length === 0) {
-          const nodes = Array.from(document.querySelectorAll('[data-testid="receive_message"]')).filter((e) => e.offsetParent);
-          const last = nodes[nodes.length - 1];
-          if (last) {
-            const imgs = Array.from(last.querySelectorAll('img')).filter((i) => i.offsetParent && /^(https?:|blob:|data:image\/(png|jpe?g|webp))/i.test(i.src || ''));
-            if (imgs.length) out.push('[图片]');
-          }
+        const nodes = Array.from(document.querySelectorAll('[data-testid="receive_message"]')).filter((e) => e.offsetParent);
+        const last = nodes[nodes.length - 1];
+        let lastImage = false;
+        if (last) {
+          const boxes = Array.from(last.querySelectorAll('[data-testid="message_image_content"], [data-testid*="image_content"]')).filter((e) => e.offsetParent);
+          const done = boxes.some((b) => b.getAttribute('data-finished') !== 'false');
+          const imgs = Array.from(last.querySelectorAll('img')).filter((i) => i.offsetParent && /^(https?:|blob:|data:image)/i.test(i.src || ''));
+          if ((boxes.length && done) || imgs.length) { lastImage = true; out.push('[图片]'); }
         }
-        return out.slice(-80); })()
+        return { texts: out.slice(-80), count: nodes.length, lastImage }; })()
     `);
-    return { texts, count: texts.length };
+    return res;
   }
 
   private async readFiles(page: CdpPage, site: WebAiSite): Promise<string[]> {
-    return page.evaluate<string[]>(`
+    return page.evaluate<string[]>(String.raw`
       (() => { const hints = ['/download', '.zip', '.docx', '.pdf', '.xlsx', '.pptx', '.txt', '.md', '.csv', '.tar.gz'];
         const selectors = ${JSON.stringify(site.replySelectors)};
         let root = null;
         for (const s of selectors) { const nodes = Array.from(document.querySelectorAll(s)).filter((e) => e.offsetParent);
           if (nodes.length) { const last = nodes[nodes.length - 1];
-            root = last.closest('[data-testid*="message"], [class*="message"], [class*="conv"]') || last; break; } }
+            root = last.closest('[data-testid="receive_message"], [data-testid*="message"], [class*="message"], [class*="conv"]') || last; break; } }
+        if (!root) {
+          const nodes = Array.from(document.querySelectorAll('[data-testid="receive_message"]')).filter((e) => e.offsetParent);
+          root = nodes[nodes.length - 1] || null;
+        }
         if (!root) return [];
         const out = [];
         for (const a of Array.from(root.querySelectorAll('a[href]'))) {
